@@ -761,6 +761,7 @@ Here you will need to provide:
 - A **Group Title** which is used for display purposes.
 - A **Hostname Match** which is a regular expression applied to every server hostname (used to automatically add servers to the group).
 - A **Server Class** which sets the servers in your group as "Primary Eligible" or "Worker Only".
+- A **Maximum Jobs** limit per server.  When an event targets this group, only servers running fewer active jobs than this limit are considered.  A multiplexed event runs only when every server in the group is below the limit, otherwise it fails (or waits in its queue, if queueing is enabled).  Jobs count toward the limit no matter which event or group launched them, and events that target a single server directly are not limited.  Use 0 for unlimited.
 
 Note that "Primary Eligible" servers all need to be properly configured and have access to your storage back-end.  Meaning, if you opted to use the filesystem, you'll need to make sure it is mounted (via NFS or similar mechanism) on all the servers who could become primary.  Or, if you opted to use a NoSQL DB such as Couchbase or S3, they need all the proper settings and/or credentials to connect.  For more details, see the [Multi-Server Cluster](Setup.md#multi-server-cluster) section.
 
