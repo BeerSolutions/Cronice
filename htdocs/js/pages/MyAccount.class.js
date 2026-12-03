@@ -25,6 +25,12 @@ Class.subclass( Page.Base, "Page.MyAccount", {
 		var self = this;
 		var html = '';
 		var user = resp.user;
+		
+		// While single sign-on is configured, the e-mail address links accounts to identities, so
+		// only an administrator can change it.  Single sign-on only accounts have no password,
+		// which every change on this page asks for.
+		var sso = !!app.config.oidc_login;
+		var sso_only = sso && !!user.oidc_only;
 				
 		html += '<div style="padding:50px 20px 50px 20px">';
 		html += '<center>';
@@ -40,33 +46,41 @@ Class.subclass( Page.Base, "Page.MyAccount", {
 		html += get_form_table_spacer();
 		
 		// full name
-		html += get_form_table_row( 'Full Name', '<input type="text" id="fe_ma_fullname" size="30" value="'+escape_text_field_value(user.full_name)+'"/>' );
+		html += get_form_table_row( 'Full Name', '<input type="text" id="fe_ma_fullname" size="30" value="'+escape_text_field_value(user.full_name)+'"' + (sso_only ? ' disabled' : '') + '/>' );
 		html += get_form_table_caption( "Your first and last names, used for display purposes only.");
 		html += get_form_table_spacer();
 		
 		// email
-		html += get_form_table_row( 'Email Address', '<input type="text" id="fe_ma_email" size="30" value="'+escape_text_field_value(user.email)+'"/>' );
-		html += get_form_table_caption( "This is used to generate your profile pic, and to<br/>recover your password if you forget it." );
+		html += get_form_table_row( 'Email Address', '<input type="text" id="fe_ma_email" size="30" value="'+escape_text_field_value(user.email)+'"' + (sso ? ' disabled' : '') + '/>' );
+		if (sso) html += get_form_table_caption( "Your e-mail address links your account to single sign-on,<br/>so only an administrator can change it." );
+		else html += get_form_table_caption( "This is used to generate your profile pic, and to<br/>recover your password if you forget it." );
 		html += get_form_table_spacer();
 		
-		// current password
-		html += get_form_table_row( 'Current Password', '<input type="' + app.get_password_type() + '" id="fe_ma_old_password" size="30" value="" spellcheck="false"/>' + app.get_password_toggle_html() );
-		html += get_form_table_caption( "Enter your current account password to make changes." );
-		html += get_form_table_spacer();
-		
-		// reset password
-		html += get_form_table_row( 'New Password', '<input type="' + app.get_password_type() + '" id="fe_ma_new_password" size="30" value="" spellcheck="false"/>' + app.get_password_toggle_html() );
-		html += get_form_table_caption( "If you need to change your password, enter the new one here." );
-		html += get_form_table_spacer();
+		if (!sso_only) {
+			// current password
+			html += get_form_table_row( 'Current Password', '<input type="' + app.get_password_type() + '" id="fe_ma_old_password" size="30" value="" spellcheck="false"/>' + app.get_password_toggle_html() );
+			html += get_form_table_caption( "Enter your current account password to make changes." );
+			html += get_form_table_spacer();
+			
+			// reset password
+			html += get_form_table_row( 'New Password', '<input type="' + app.get_password_type() + '" id="fe_ma_new_password" size="30" value="" spellcheck="false"/>' + app.get_password_toggle_html() );
+			html += get_form_table_caption( "If you need to change your password, enter the new one here." );
+			html += get_form_table_spacer();
+		}
 		
 		html += '<tr><td colspan="2" align="center">';
 			html += '<div style="height:30px;"></div>';
 			
-			html += '<table><tr>';
-				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_account_dialog()">Delete Account...</div></td>';
-				html += '<td width="80">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().save_changes()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
-			html += '</tr></table>';
+			if (sso_only) {
+				html += '<div class="caption">Your account uses single sign-on and has no password here,<br/>so please ask an administrator to change your account details.</div>';
+			}
+			else {
+				html += '<table><tr>';
+					html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_account_dialog()">Delete Account...</div></td>';
+					html += '<td width="80">&nbsp;</td>';
+					html += '<td><div class="button" style="width:130px;" onMouseUp="$P().save_changes()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '</tr></table>';
+			}
 			
 		html += '</td></tr>';
 		
@@ -94,7 +108,7 @@ Class.subclass( Page.Base, "Page.MyAccount", {
 		this.div.html( html );
 		
 		setTimeout( function() {
-			app.password_strengthify( '#fe_ma_new_password' );
+			if (!sso_only) app.password_strengthify( '#fe_ma_new_password' );
 			
 			if (app.config.external_users) {
 				app.showMessage('warning', "Users are managed by an external system, so you cannot make changes here.");
