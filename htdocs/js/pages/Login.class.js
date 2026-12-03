@@ -1,5 +1,18 @@
 Class.subclass( Page.Base, "Page.Login", {	
 	
+	// single sign-on error codes from the server, shown as fixed messages only
+	oidcErrors: {
+		not_configured: "Single sign-on is not configured.",
+		misconfigured: "Single sign-on is not set up correctly, please contact an administrator.",
+		unavailable: "The identity provider is unavailable.",
+		cancelled: "Sign-in was cancelled or denied by the identity provider.",
+		expired: "Your sign-in attempt has expired, please try again.",
+		invalid: "Sign-in could not be verified, please try again.",
+		denied: "Your account is not allowed to sign in.",
+		disabled: "Your account is disabled.",
+		failed: "Sign-in failed, please try again."
+	},
+	
 	onInit: function() {
 		// called once at page load
 		// var html = 'Now is the time (LOGIN)';
@@ -34,6 +47,13 @@ Class.subclass( Page.Base, "Page.Login", {
 		
 		html += '<div class="inline_dialog_container">';
 			html += '<div class="dialog_title shade-light">User Login</div>';
+			if (config.oidc_login) {
+				html += '<div class="dialog_content oidc_login">';
+					html += '<div class="button center oidc_button" onMouseUp="$P().doOIDCLogin()"><i class="fa-solid fa-right-to-bracket">&nbsp;&nbsp;</i>Sign in with ' + encode_entities(config.oidc_login.title) + '</div>';
+					if (config.local_login) html += '<div class="caption oidc_caption">Password login is limited to administrators.</div>';
+				html += '</div>';
+			}
+			if (config.local_login) {
 			html += '<div class="dialog_content">';
 				html += '<center><table style="margin:0px;">';
 					html += '<tr>';
@@ -50,7 +70,7 @@ Class.subclass( Page.Base, "Page.Login", {
 			html += '</div>';
 			
 			html += '<div class="dialog_buttons"><center><table><tr>';
-				if (config.free_accounts) {
+				if (config.free_accounts && !config.oidc_login) {
 					html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().navCreateAccount()">Create Account...</div></td>';
 					html += '<td width="20">&nbsp;</td>';
 				}
@@ -58,11 +78,15 @@ Class.subclass( Page.Base, "Page.Login", {
 				html += '<td width="20">&nbsp;</td>';
 				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doLogin()"><i class="fa-solid fa-right-to-bracket">&nbsp;&nbsp;</i>Login</div></td>';
 			html += '</tr></table></center></div>';
+			} // local_login
 		html += '</div>';
 		
 		// html += '<input type="submit" value="Login" style="position:absolute; left:-9999px; top:0px;">';
 		html += '</form>';
 		this.div.html( html );
+		
+		if (args.oidc_error) app.doError( this.oidcErrors.hasOwnProperty(args.oidc_error) ? this.oidcErrors[args.oidc_error] : this.oidcErrors.failed );
+		else if (args.oidc) this.doOIDCSession();
 		
 		setTimeout( function() {
 			$( app.getPref('username') ? '#fe_login_password' : '#fe_login_username' ).focus();
@@ -134,6 +158,36 @@ Class.subclass( Page.Base, "Page.Login", {
 			} ); // post
 		}
 	}, 
+	
+	doOIDCLogin: function() {
+		// single sign-on: remember the target page, then leave for the identity provider
+		try { window.sessionStorage.setItem( 'oidc_nav', app.navAfterLogin || '' ); }
+		catch (e) {;}
+		app.showProgress(1.0, "Redirecting to sign-in...");
+		window.location.href = config.oidc_login.url;
+	},
+	
+	doOIDCSession: function() {
+		// pick up the session created by the single sign-on callback (one time, same origin cookie)
+		app.showProgress(1.0, "Logging in...");
+		
+		app.api.post( '/api/app/oidc_session', {}, function(resp) {
+			var nav = '';
+			try {
+				nav = window.sessionStorage.getItem('oidc_nav') || '';
+				window.sessionStorage.removeItem('oidc_nav');
+			}
+			catch (e) {;}
+			
+			Debug.trace("OIDC Login: " + resp.session_id);
+			app.setPref( 'session_id', resp.session_id );
+			app.hideProgress();
+			Nav.go( nav || config.DefaultPage );
+		},
+		function(resp) {
+			app.doError( resp.description || "Single sign-on failed." );
+		} );
+	},
 	
 	cancel: function() {
 		// return to login page

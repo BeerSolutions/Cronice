@@ -53,6 +53,15 @@
 		+ [S3 Compatible Services](#s3-compatible-services)
 	* [Web Server Configuration](#web-server-configuration)
 	* [User Configuration](#user-configuration)
+	* [Single Sign-On (OIDC)](#single-sign-on-oidc)
+		+ [Access policy](#access-policy)
+		+ [Accounts](#accounts)
+		+ [Sessions and revoking access](#sessions-and-revoking-access)
+		+ [Break-glass password login](#break-glass-password-login)
+		+ [Configuration errors](#configuration-errors)
+		+ [Client secret](#client-secret)
+		+ [Google Cloud Console](#google-cloud-console)
+		+ [Other providers](#other-providers)
 	* [Email Configuration](#email-configuration)
 
 # Configuration
@@ -672,6 +681,108 @@ The `default_privileges` object specifies which privileges new accounts will rec
 By default new users have the `create_events`, `edit_events` and `delete_events` privileges, and nothing else.  Note that when an administrator creates new accounts via the UI, (s)he can customize the privileges at that point.  The configuration only sets the defaults.
 
 For more details on the user manager component, please see the [pixl-server-user](https://github.com/jhuckaby/pixl-server-user#configuration) module documentation.
+
+
+## Single Sign-On (OIDC)
+
+Cronicle can let users sign in to the web UI with an OpenID Connect identity provider, such as Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik.  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as `client_id` and an issuer (or preset) are set:
+
+```js
+{
+	"oidc": {
+		"preset": "google",
+		"client_id": "1234567890-abcdef.apps.googleusercontent.com",
+		"client_secret": "YOUR_CLIENT_SECRET",
+		"allowed_domains": ["example.com"],
+		"allowed_users": ["alice@example.com", "bob@example.com"],
+		"user_privileges": {
+			"alice@example.com": { "admin": 1 }
+		},
+		"local_login": true
+	}
+}
+```
+
+| Property | Description |
+|----------|-------------|
+| `preset` | Optional provider preset.  `google` sets the issuer, the button title and the domain claim (`hd`), and requires `allowed_domains`. |
+| `issuer` | The provider issuer URL, used for discovery at `<issuer>/.well-known/openid-configuration`.  Required unless a preset sets it. |
+| `client_id` | The OAuth client ID registered with the provider. |
+| `client_secret` | The OAuth client secret.  See [Client secret](#client-secret) below. |
+| `title` | Label for the login button ("Sign in with ...").  Defaults to the preset name, or "Single Sign-On". |
+| `allowed_domains` | Organization domains whose accounts may sign in, as an array or a comma separated string. |
+| `allowed_users` | E-mail addresses of the accounts that may sign in, as an array or a comma separated string. |
+| `domain_claim` | ID token claim compared against `allowed_domains`.  The Google preset uses `hd`.  When unset, the domain of the verified e-mail address is used. |
+| `user_privileges` | Privileges per e-mail address (matched case insensitively), applied on every login.  See [Accounts](#accounts) below. |
+| `local_login` | Keep password login for administrators as a break-glass path (default `true`).  Set to `false` to disable password login entirely. |
+
+The redirect URI (callback) is derived from [base_app_url](#base_app_url): `<base_app_url>/api/app/oidc_callback`, for example `https://cronicle.example.com/api/app/oidc_callback`.  Register exactly this URI with the provider, and make sure users open the UI through `base_app_url`, because the login state cookie is bound to that host.  Cronicle requests the `openid email profile` scopes, and needs `email` and `email_verified` claims in the ID token.
+
+### Access policy
+
+Access is denied unless at least one of `allowed_domains` and `allowed_users` is set.  Both lists narrow access:
+
+- With `allowed_domains` only, any verified account of those domains may sign in.
+- With `allowed_users` only, exactly the listed accounts may sign in.
+- With both, an account must belong to an allowed domain **and** be listed.  Being a member of the organization alone is not enough.
+
+Unverified e-mail addresses (`email_verified` not true) are always refused.
+
+Both lists may be given as arrays or as comma separated strings, which is what an environment override produces, for example `CRONICLE_oidc__allowed_domains=example.com,example.org`.  A value of any other type is a [configuration error](#configuration-errors), never an empty list.
+
+For Google, the domain is taken from the `hd` (hosted domain) claim, which Google only sets for Google Workspace and Cloud Identity accounts.  The suffix of the e-mail address is not used, because anyone can create a personal Google account with an address in any domain.  For the same reason the `google` preset requires `allowed_domains`: with `allowed_users` alone, a personal Google account registered with an organization address would be accepted.  To admit only some accounts of the organization, set both lists.  For other providers, set `domain_claim` if the provider has an equivalent claim, otherwise the domain of the verified e-mail address is compared, so only allow domains whose addresses the provider itself verifies.
+
+### Accounts
+
+The first successful sign-in maps the provider identity (issuer and `sub` claim) to a Cronicle account, and later sign-ins always use that account:
+
+1. If the identity is already linked, its account is used, provided it still exists.  A link to an account that was deleted (and possibly recreated under the same username) is ignored.
+2. Otherwise, if exactly one existing account has the same e-mail address, the identity is linked to it.  Several accounts with the same address are ambiguous and the sign-in is refused, as is an account that is already linked to a different identity.  This lets existing local accounts move to single sign-on, while a second identity that claims the same address cannot take the account over.
+3. Otherwise a new account is created, with a username derived from the e-mail address (`alice`, or `alice2` if taken) and the `default_privileges` from the [User Configuration](#user-configuration).
+
+The identity links are kept in storage outside the user records (`oidc/subjects/...`), so users cannot change them through the API.  Users cannot set the single sign-on fields of their own user record either (`oidc_subject`, `oidc_privileges`, `oidc_only` and the creation time that pins the link), and while single sign-on is configured they cannot change their own e-mail address, because the e-mail address is what links an identity to an existing account.  Administrators are not limited (`user/admin_update`).  For the same reason self-registration ([free_accounts](#user-configuration)) is refused while single sign-on is configured: accounts are created by single sign-on or by an administrator.  Disabling an account in the UI also blocks its single sign-on, and a sign-in to a disabled account changes nothing in it.
+
+Accounts created by single sign-on are single sign-on only: they start with a random value instead of a password hash, so no password matches it.  An existing account that is not an administrator becomes single sign-on only when an identity is linked to it by e-mail: its password is replaced the same way, and its sessions from before the link end on their next use, so whoever had put that e-mail address on a local account (for example before single sign-on was enabled) loses access to it.  A single sign-on only account never uses password login while single sign-on is configured, even when an administrator sets a password for it or `user_privileges` makes it an administrator.  An existing administrator account keeps its password when it is linked, for [break-glass login](#break-glass-password-login).  Accounts linked to single sign-on (created by it, or existing accounts linked by e-mail) cannot use the e-mail password reset, because whoever controls the mailbox could otherwise set a password.  A request for a recovery e-mail (`user/forgot_password`) is handled as for any other account, so the answer does not reveal which accounts use single sign-on, but the link in that e-mail is refused (`user/reset_password`).  An administrator can still set a password in the user editor, but password login only works for administrator accounts that are not single sign-on only (see [Break-glass password login](#break-glass-password-login)).
+
+`user_privileges` makes the config authoritative for the listed accounts: on every login their privileges are reset to `default_privileges` merged with the listed values, overwriting changes made in the UI.  When an account is removed from `user_privileges`, its next sign-in resets its privileges to `default_privileges`.  Sessions that are already open keep the old privileges until then, so to take privileges away immediately, edit the account in the user editor or disable it.  Accounts that were never listed keep the privileges managed in the UI.  E-mail addresses are compared in lower case.
+
+### Sessions and revoking access
+
+A single sign-on session is an ordinary Cronicle session, valid for [session_expire_days](#user-configuration).  It remembers the e-mail address and domain claim it was created with, and every API request, session resume and real-time connection of the web UI checks them again against the current `allowed_domains` and `allowed_users`.  When the policy no longer allows them, or single sign-on has been removed or broken in the config, the session is deleted, its open real-time connections are closed, and the user has to sign in again.  Cronicle watches its config file, so an edit to the lists applies within seconds, while a change to an environment variable needs a restart.
+
+The provider is not asked again during a session, so disabling the account at the provider does not end it.  To cut a user off immediately, disable the account in Cronicle (**Admin** → **Users**): this blocks its sessions and single sign-on at once.  API keys are separate from user accounts and stay valid, so disable or delete any API keys the user knows as well.
+
+### Break-glass password login
+
+While single sign-on is configured, password login (and `external_user_api` login) is limited to administrators whose accounts are not single sign-on only (see [Accounts](#accounts)), so a local administrator can still get in when the provider is unavailable.  Administrator privileges granted through single sign-on never open password login on their own, and `external_user_api` login no longer creates accounts.  Set `local_login` to `false` to turn off password login completely, including for administrators.  The login page then only shows the single sign-on button.  Without the `oidc` configuration, password login works as before.
+
+### Configuration errors
+
+When `oidc.client_id` is set but the rest of the configuration is invalid (an unknown `preset`, no `issuer`, a list that is neither an array nor a string, neither list set, or the `google` preset without `allowed_domains`), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.
+
+If this locks everybody out, for example with `local_login: false` and a broken or unreachable provider, fix or remove the `oidc` configuration in the config file (picked up while running) or in the `CRONICLE_oidc__...` environment variables (which need a restart).  Setting `CRONICLE_oidc__local_login=true` restores password login for administrators.  API keys keep working throughout, as they do not use the login page.
+
+### Client secret
+
+Keep the client secret in the configuration file (readable only by the Cronicle user), or pass it in the environment, which overrides the file:
+
+```
+CRONICLE_oidc__client_secret=YOUR_CLIENT_SECRET
+```
+
+The secret is never written to storage and never sent to the browser.  Providers that register Cronicle as a public client (PKCE only) do not need a secret.  When the provider lists `client_secret_basic`, or no methods at all, the secret is sent in the `Authorization` header, otherwise as `client_secret_post`.
+
+### Google Cloud Console
+
+1. In the Google Cloud Console, open **Google Auth Platform** (APIs & Services, OAuth consent screen) for a project of your organization, and set the audience to **Internal**, so only accounts of your Google Workspace organization can use the client.
+2. Under **Clients**, create an OAuth client of type **Web application**.
+3. Add the redirect URI `<base_app_url>/api/app/oidc_callback` under **Authorized redirect URIs**.
+4. Copy the client ID and secret into the `oidc` configuration with `"preset": "google"`, and set `allowed_domains` to your Workspace domain (and `allowed_users`, if only some accounts may sign in).
+
+### Other providers
+
+Any provider that supports OpenID Connect discovery and the authorization code flow works.  Register a confidential web client with the redirect URI above, then set `issuer`, `client_id`, `client_secret` and `title`.  The `issuer` must match the `issuer` value in the provider's discovery document exactly (including any trailing slash).  ID tokens must be signed with an asymmetric algorithm (RS256/384/512, PS256/384/512 or ES256/384/512).  Signing keys are cached and refreshed when a token uses an unknown key ID, at most once per minute.
+
 
 ## Email Configuration
 

@@ -601,3 +601,24 @@ td.table_label {
 #fe_eu_priv_grp_limit:checked + label:after {
 	content: ':'
 }
+
+/* Single Sign-On (OIDC) Login */
+
+.dialog_content.oidc_login {
+	text-align: center;
+}
+.dialog_content.oidc_login + .dialog_content {
+	border-top: 1px solid var(--border-color);
+}
+.dialog_content.oidc_login:last-child {
+	border-bottom: 1px solid var(--border-color);
+	border-bottom-left-radius: 5px;
+	border-bottom-right-radius: 5px;
+}
+.button.oidc_button {
+	width: 240px;
+	font-weight: bold;
+}
+div.caption.oidc_caption {
+	margin-top: 15px;
+}
