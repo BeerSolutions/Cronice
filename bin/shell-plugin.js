@@ -9,7 +9,6 @@ var fs = require('fs');
 var os = require('os');
 var cp = require('child_process');
 var path = require('path');
-var send_sig = require('tree-kill');
 var JSONStream = require('pixl-json-stream');
 var Tools = require('pixl-tools');
 
@@ -23,9 +22,19 @@ stream.on('json', function(job) {
 	var script_file = path.join( os.tmpdir(), 'cronicle-script-temp-' + job.id + '.sh' );
 	fs.writeFileSync( script_file, job.params.script, { mode: "775" } );
 	
+	// run the script in its own process group, so an abort can reach the children it starts
 	var child = cp.spawn( script_file, [], { 
-		stdio: ['pipe', 'pipe', 'pipe'] 
+		stdio: ['pipe', 'pipe', 'pipe'],
+		detached: true
 	} );
+	
+	var kill_job = function(signal) {
+		// signal the whole process group, falling back to the script itself if the group is gone
+		try { process.kill( -child.pid, signal ); }
+		catch (err) {
+			try { child.kill( signal ); } catch (e) {;}
+		}
+	};
 	
 	var kill_timer = null;
 	var stderr_buffer = '';
@@ -126,18 +135,23 @@ stream.on('json', function(job) {
 	cstream.write( job );
 	child.stdin.end();
 	
-	// Handle shutdown
-	process.on('SIGTERM', function() { 
-		console.log("Caught SIGTERM, killing child: " + child.pid);
+	// Handle shutdown, also from a terminal in debug mode: the script runs in its own
+	// session, so Ctrl-C or a closed terminal no longer reaches it directly
+	var shutdown = function(signal) { 
+		if (kill_timer) return; // already shutting down
+		console.log("Caught " + signal + ", killing child: " + child.pid);
 		
 		kill_timer = setTimeout( function() {
 			// child didn't die, kill with prejudice
 			console.log("Child did not exit, killing harder: " + child.pid);
-			send_sig(child.pid, 'SIGKILL');
+			kill_job('SIGKILL');
 		}, 9 * 1000 );
 		
 		// try killing nicely first
-		send_sig(child.pid, 'SIGTERM');
+		kill_job('SIGTERM');
+	};
+	[ 'SIGTERM', 'SIGINT', 'SIGHUP' ].forEach( function(signal) {
+		process.on( signal, function() { shutdown(signal); } );
 	} );
 	
 } ); // stream
