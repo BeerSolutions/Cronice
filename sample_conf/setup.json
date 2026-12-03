@@ -128,7 +128,6 @@
 			
 			[ "symlinkCompress", "node_modules/moment/min/moment.min.js", "htdocs/js/external/" ],
 			[ "symlinkCompress", "node_modules/moment-timezone/builds/moment-timezone-with-data.min.js", "htdocs/js/external/" ],
-			[ "symlinkCompress", "node_modules/jstimezonedetect/dist/jstz.min.js", "htdocs/js/external/" ],
 			
 			[ "symlinkFile", "node_modules/pixl-webapp/js", "htdocs/js/common" ],
 			[ "symlinkFile", "node_modules/pixl-webapp/css/base.css", "htdocs/css/" ],

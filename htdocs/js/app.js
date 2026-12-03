@@ -73,7 +73,7 @@ app.extend({
 		this.server_groups = [];
 		
 		// timezone support
-		this.tz = this.config.tz || jstz.determine().name();
+		this.tz = this.config.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
 		this.zones = moment.tz.names();
 		
 		// preload a few essential images
