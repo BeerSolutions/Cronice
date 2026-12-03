@@ -126,6 +126,13 @@ body.dark-theme select:focus {
 	outline: none;
 }
 
+body.dark-theme input:disabled,
+body.dark-theme textarea:disabled,
+body.dark-theme select:disabled {
+	background-color: var(--background-color);
+	color: var(--label-color);
+}
+
 body.dark-theme input::placeholder,
 body.dark-theme textarea::placeholder {
 	color: rgba(125, 133, 144, 0.6);
