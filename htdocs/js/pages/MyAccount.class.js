@@ -116,12 +116,11 @@ Class.subclass( Page.Base, "Page.MyAccount", {
 		}
 		if (!$('#fe_ma_old_password').val()) return app.badField('#fe_ma_old_password', "Please enter your current account password to make changes.");
 		
-		if ($('#fe_ma_new_password').val() && !force && (app.last_password_strength.score < 3)) {
-			app.confirm( '<span style="color:red">Insecure Password Warning</span>', app.get_password_warning(), "Proceed", function(result) {
-				if (result) $P().save_changes('force');
+		if ($('#fe_ma_new_password').val() && !force) {
+			return app.confirm_password_strength( $('#fe_ma_new_password').val(), function() {
+				$P().save_changes('force');
 			} );
-			return;
-		} // insecure password
+		}
 		
 		app.showProgress( 1.0, "Saving account..." );
 		

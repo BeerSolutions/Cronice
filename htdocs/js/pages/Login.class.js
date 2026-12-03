@@ -223,12 +223,11 @@ Class.subclass( Page.Base, "Page.Login", {
 		if (!password.length) {
 			return app.badField('#fe_ca_password', "Please enter a secure password to protect your account.");
 		}
-		if (!force && (app.last_password_strength.score < 3)) {
-			app.confirm( '<span style="color:red">Insecure Password Warning</span>', app.get_password_warning(), "Proceed", function(result) {
-				if (result) $P().doCreateAccount('force');
+		if (!force) {
+			return app.confirm_password_strength( password, function() {
+				$P().doCreateAccount('force');
 			} );
-			return;
-		} // insecure password
+		}
 		
 		Dialog.hide();
 		app.showProgress( 1.0, "Creating account..." );
@@ -376,12 +375,11 @@ Class.subclass( Page.Base, "Page.Login", {
 		var recovery_key = this.recoveryKey;
 		
 		if (username && new_password) {
-			if (!force && (app.last_password_strength.score < 3)) {
-				app.confirm( '<span style="color:red">Insecure Password Warning</span>', app.get_password_warning(), "Proceed", function(result) {
-					if (result) $P().doResetPassword('force');
+			if (!force) {
+				return app.confirm_password_strength( new_password, function() {
+					$P().doResetPassword('force');
 				} );
-				return;
-			} // insecure password
+			}
 			
 			app.showProgress(1.0, "Resetting password...");
 			

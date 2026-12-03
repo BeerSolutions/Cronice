@@ -684,32 +684,76 @@ app.extend({
 		$cont.html( '<div class="psi_bar"></div>' );
 		$div.append( $cont );
 		
-		$field.keyup( function() {
-			setTimeout( function() {
-				app.update_password_strength($field, $cont);
-			}, 1 );
+		$field.on( 'input', function() {
+			app.update_password_strength($field, $cont);
 		} );
 		
-		if (!window.zxcvbn) load_script('js/external/zxcvbn.js');
+		this.load_password_estimator();
+	},
+	
+	load_password_estimator: function() {
+		// the estimator and its dictionaries are large, so load them once, only for pages with a password field
+		// resolves to the estimator, or to null if its scripts failed to load
+		if (this.password_estimator_promise) return this.password_estimator_promise;
+		
+		var scripts = [ 'core', 'language-common', 'language-en' ].map( function(name) {
+			return new Promise( function(resolve, reject) {
+				var script = document.createElement('script');
+				script.src = 'js/external/zxcvbn-ts/' + name + '/zxcvbn-ts.js';
+				script.onload = resolve;
+				script.onerror = reject;
+				document.head.appendChild( script );
+			} );
+		} );
+		
+		this.password_estimator_promise = Promise.all( scripts ).then( function() {
+			var zxcvbnts = window.zxcvbnts;
+			var common = zxcvbnts['language-common'];
+			var english = zxcvbnts['language-en'];
+		
+			return new zxcvbnts.core.ZxcvbnFactory({
+				translations: english.translations,
+				graphs: common.adjacencyGraphs,
+				dictionary: Object.assign( {}, common.dictionary, english.dictionary )
+			});
+		}, function() {
+			Debug.trace("Failed to load the password strength estimator");
+			return null;
+		} );
+		return this.password_estimator_promise;
 	},
 	
 	update_password_strength: function($field, $cont) {
-		// update password strength indicator after keypress
-		if (window.zxcvbn) {
+		// update password strength indicator as the password changes
+		this.load_password_estimator().then( function(estimator) {
+			if (!estimator) return;
 			var password = $field.val();
-			var result = zxcvbn( password );
-			// Debug.trace("Password score: " + password + ": " + result.score);
 			var $bar = $cont.find('div.psi_bar');
 			$bar.removeClass('str0 str1 str2 str3 str4');
-			if (password.length) $bar.addClass('str' + result.score);
-			app.last_password_strength = result;
-		}
+			if (password.length) $bar.addClass('str' + estimator.check(password).score);
+		} );
 	},
 	
-	get_password_warning: function() {
+	confirm_password_strength: function(password, proceed) {
+		// check the password on submit, as it may have been pasted or autofilled without changing the meter,
+		// and call proceed if it is strong enough or the user chooses to keep it anyway
+		var self = this;
+		this.load_password_estimator().then( function(estimator) {
+			// without the estimator there is nothing to warn about, and the server does not require a strong password
+			var result = estimator ? estimator.check(password) : null;
+			if (!result || (result.score >= 3)) return proceed();
+		
+			self.confirm( '<span style="color:red">Insecure Password Warning</span>', self.get_password_warning(result), "Proceed", function(confirmed) {
+				if (confirmed) proceed();
+			} );
+		} );
+	},
+	
+	get_password_warning: function(result) {
 		// return string of text used for bad password dialog
-		var est_length = app.last_password_strength.crack_time_display;
-		if (est_length == 'instant') est_length = 'instantly';
+		// offline attack on a slow hash at 10k guesses per second
+		var est_length = result.crackTimes.offlineSlowHashingXPerSecond.display;
+		if (est_length == 'less than a second') est_length = 'instantly';
 		else est_length = 'in about ' + est_length;
 		
 		return "The password you entered is <b>insecure</b>, and could be easily compromised by hackers.  Our anaysis indicates that it could be cracked via brute force " + est_length + ". For more details see <a href=\"http://en.wikipedia.org/wiki/Password_strength\" target=\"_blank\">this article</a>.<br/><br/>Do you really want to use this password?";
