@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      # postinstall would register Cronicle as a system boot service
+      - run: npm ci --ignore-scripts
+
+      - name: Check web UI script syntax
+        run: |
+          for file in htdocs/js/*.js htdocs/js/pages/*.js htdocs/js/pages/admin/*.js; do
+            node --check "$file"
+          done
+
+      # build.js reports failed steps on stderr but still exits with 0
+      - name: Build distribution bundle
+        run: |
+          node bin/build.js dist 2> build-errors.log
+          cat build-errors.log
+          if grep -q "Build Error" build-errors.log; then exit 1; fi
+          test -s htdocs/js/_combo.js
+          test -s htdocs/css/_combo.css
+
+      - run: npm test
