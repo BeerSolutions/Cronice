@@ -726,6 +726,7 @@ app.extend({
 	initDarkMode: function() {
 		// initialize dark mode based on saved preference or system setting
 		var theme = this.getPref('theme') || 'auto';
+		this.registerChartThemePlugin();
 		this.applyTheme(theme);
 		this.updateThemeIcon();
 
@@ -757,6 +758,76 @@ app.extend({
 
 		if (isDark) document.body.classList.add('dark-theme');
 		else document.body.classList.remove('dark-theme');
+
+		this.styleLogFrames();
+		this.applyChartTheme();
+	},
+
+	chart_theme_colors: {
+		// light values are the Chart.js defaults; border and empty are the arc separators and the unfilled part of doughnuts
+		light: { border: '#fff', empty: 'rgba(0, 0, 0, 0.05)', font: '#666', grid: 'rgba(0, 0, 0, 0.1)', zero_line: 'rgba(0, 0, 0, 0.25)' },
+		dark: { border: '#161b22', empty: 'rgba(255, 255, 255, 0.08)', font: '#8b949e', grid: 'rgba(255, 255, 255, 0.08)', zero_line: 'rgba(255, 255, 255, 0.2)' }
+	},
+	
+	getChartThemeColors: function() {
+		return this.chart_theme_colors[ document.body.classList.contains('dark-theme') ? 'dark' : 'light' ];
+	},
+
+	registerChartThemePlugin: function() {
+		// charts are drawn on canvas, which CSS cannot reach, so recolor them before every render
+		if (!window.Chart || this.chart_theme_plugin) return;
+		var self = this;
+		var all_empty = [ this.chart_theme_colors.light.empty, this.chart_theme_colors.dark.empty ];
+
+		this.chart_theme_plugin = {
+			beforeUpdate: function(chart) {
+				var type = chart.config.type;
+				if ((type != 'pie') && (type != 'doughnut')) return;
+
+				var colors = self.getChartThemeColors();
+				chart.data.datasets.forEach( function(dataset) {
+					dataset.borderColor = colors.border;
+					if (Array.isArray(dataset.backgroundColor)) {
+						dataset.backgroundColor = dataset.backgroundColor.map( function(color) {
+							return (all_empty.indexOf(color) > -1) ? colors.empty : color;
+						} );
+					}
+				} );
+			}
+		};
+		Chart.plugins.register( this.chart_theme_plugin );
+	},
+
+	applyChartTheme: function() {
+		// set text and grid colors for new charts, then recolor and re-render the existing ones
+		if (!window.Chart) return;
+		var colors = this.getChartThemeColors();
+		Chart.defaults.global.defaultFontColor = colors.font;
+		Chart.defaults.scale.gridLines.color = colors.grid;
+		Chart.defaults.scale.gridLines.zeroLineColor = colors.zero_line;
+		
+		Chart.helpers.each( Chart.instances, function(chart) {
+			// existing charts hold their own copy of the grid colors, merged from the defaults at creation
+			var scales = chart.options.scales || {};
+			[].concat( scales.xAxes || [], scales.yAxes || [] ).forEach( function(axis) {
+				axis.gridLines.color = colors.grid;
+				axis.gridLines.zeroLineColor = colors.zero_line;
+			} );
+			chart.update({ duration: 0 });
+		} );
+	},
+
+	styleLogFrames: function() {
+		// archived job logs are plain text documents in a same-origin iframe, out of reach of page CSS
+		var isDark = document.body.classList.contains('dark-theme');
+		$('#i_arch_job_log').each( function() {
+			try {
+				this.contentDocument.documentElement.style.color = isDark ? '#c9d1d9' : '';
+			}
+			catch (err) {
+				// log served from another origin, leave it as is
+			}
+		} );
 	},
 
 	updateThemeIcon: function() {
