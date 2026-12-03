@@ -285,6 +285,7 @@ Class.subclass( Page.Base, "Page.History", {
 		html += '</div>'; // padding
 		html += '</div>'; // sidebar tabs
 		
+		this.destroy_charts();
 		this.div.html( html );
 		
 		// graphs
@@ -387,57 +388,48 @@ Class.subclass( Page.Base, "Page.History", {
 					duration: 0
 				},
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: true,
-					position: 'bottom',
-					labels: {
-						fontStyle: 'bold',
-						padding: 15
-					}
-				},
-				title:{
-					display: false,
-					text: ""
-				},
 				scales: {
-					xAxes: [{
+					x: {
 						type: "time",
 						display: true,
 						time: {
 							parser: 'MM/DD/YYYY HH:mm',
 							round: 'minute',
 							tooltipFormat: 'll hh:mm a'
-						},
-						scaleLabel: {
-							display: false,
-							labelString: 'Date'
 						}
-					}, ],
-					yAxes: [{
+					},
+					y: {
+						beginAtZero: true,
 						ticks: {
-							beginAtZero: true,
 							callback: function(value, index, values) {
 								if (value < 0) return '';
 								return '' + get_text_from_seconds_round_custom(value, true);
 							}
-						},
-						scaleLabel: {
-							display: true,
-							// labelString: 'value'
 						}
-					}]
+					}
 				},
-				tooltips: {
-					mode: 'nearest',
-					intersect: false,
-					callbacks: {
-						label: function(tooltip, data) {
-							var value = short_float(tooltip.yLabel);
-							if (value >= 60) value = get_text_from_seconds( Math.floor(value), 1, 0 ).replace(/&nbsp\;/ig, ' ');
-							else value = '' + value + " sec";
-							return " " + datasets[tooltip.datasetIndex].label + ": " + value;
+				plugins: {
+					legend: {
+						display: true,
+						position: 'bottom',
+						labels: {
+							font: {
+								weight: 'bold'
+							},
+							padding: 15
+						}
+					},
+					tooltip: {
+						mode: 'nearest',
+						intersect: false,
+						callbacks: {
+							label: function(context) {
+								var value = short_float(context.parsed.y);
+								if (value >= 60) value = get_text_from_seconds( Math.floor(value), 1, 0 ).replace(/&nbsp\;/ig, ' ');
+								else value = '' + value + " sec";
+								return " " + context.dataset.label + ": " + value;
+							}
 						}
 					}
 				}
@@ -448,7 +440,6 @@ Class.subclass( Page.Base, "Page.History", {
 	render_cpu_line_chart: function() {
 		// event cpu usage over time
 		var rows = this.rows;
-		var color = Chart.helpers.color;
 		
 		var col_avg = [];
 		var col_max = [];
@@ -483,7 +474,8 @@ Class.subclass( Page.Base, "Page.History", {
 			{
 				label: "CPU Avg",
 				borderColor: '#3f7ed5',
-				backgroundColor: color('#3f7ed5').alpha(0.5).rgbString(),
+				backgroundColor: 'rgba(63, 126, 213, 0.5)',
+				fill: true,
 				data: col_avg
 			}
 		];
@@ -496,53 +488,44 @@ Class.subclass( Page.Base, "Page.History", {
 					duration: 0
 				},
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: true,
-					position: 'bottom',
-					labels: {
-						fontStyle: 'bold',
-						padding: 15
-					}
-				},
-				title:{
-					display: false,
-					text: ""
-				},
 				scales: {
-					xAxes: [{
+					x: {
 						type: "time",
 						display: true,
 						time: {
 							parser: 'MM/DD/YYYY HH:mm',
 							round: 'minute',
 							tooltipFormat: 'll hh:mm a'
-						},
-						scaleLabel: {
-							display: false,
-							labelString: 'Date'
 						}
-					}, ],
-					yAxes: [{
+					},
+					y: {
+						beginAtZero: true,
 						ticks: {
-							beginAtZero: true,
 							callback: function(value, index, values) {
 								return '' + Math.round(value) + '%';
 							}
-						},
-						scaleLabel: {
-							display: true,
-							// labelString: 'value'
 						}
-					}]
+					}
 				},
-				tooltips: {
-					mode: 'index',
-					intersect: false,
-					callbacks: {
-						label: function(tooltip, data) {
-							return " " + datasets[tooltip.datasetIndex].label + ": " + short_float(tooltip.yLabel) + '%';
+				plugins: {
+					legend: {
+						display: true,
+						position: 'bottom',
+						labels: {
+							font: {
+								weight: 'bold'
+							},
+							padding: 15
+						}
+					},
+					tooltip: {
+						mode: 'index',
+						intersect: false,
+						callbacks: {
+							label: function(context) {
+								return " " + context.dataset.label + ": " + short_float(context.parsed.y) + '%';
+							}
 						}
 					}
 				}
@@ -553,7 +536,6 @@ Class.subclass( Page.Base, "Page.History", {
 	render_mem_line_chart: function() {
 		// event mem usage over time
 		var rows = this.rows;
-		var color = Chart.helpers.color;
 		
 		var col_avg = [];
 		var col_max = [];
@@ -588,7 +570,8 @@ Class.subclass( Page.Base, "Page.History", {
 			{
 				label: "Mem Avg",
 				borderColor: '#279321',
-				backgroundColor: color('#279321').alpha(0.5).rgbString(),
+				backgroundColor: 'rgba(39, 147, 33, 0.5)',
+				fill: true,
 				data: col_avg
 			}
 		];
@@ -601,53 +584,44 @@ Class.subclass( Page.Base, "Page.History", {
 					duration: 0
 				},
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: true,
-					position: 'bottom',
-					labels: {
-						fontStyle: 'bold',
-						padding: 15
-					}
-				},
-				title:{
-					display: false,
-					text: ""
-				},
 				scales: {
-					xAxes: [{
+					x: {
 						type: "time",
 						display: true,
 						time: {
 							parser: 'MM/DD/YYYY HH:mm',
 							round: 'minute',
 							tooltipFormat: 'll hh:mm a'
-						},
-						scaleLabel: {
-							display: false,
-							labelString: 'Date'
 						}
-					}, ],
-					yAxes: [{
+					},
+					y: {
+						beginAtZero: true,
 						ticks: {
-							beginAtZero: true,
 							callback: function(value, index, values) {
 								return '' + get_text_from_bytes(value, 1);
 							}
-						},
-						scaleLabel: {
-							display: true,
-							// labelString: 'value'
 						}
-					}]
+					}
 				},
-				tooltips: {
-					mode: 'index',
-					intersect: false,
-					callbacks: {
-						label: function(tooltip, data) {
-							return " " + datasets[tooltip.datasetIndex].label + ": " + get_text_from_bytes(tooltip.yLabel);
+				plugins: {
+					legend: {
+						display: true,
+						position: 'bottom',
+						labels: {
+							font: {
+								weight: 'bold'
+							},
+							padding: 15
+						}
+					},
+					tooltip: {
+						mode: 'index',
+						intersect: false,
+						callbacks: {
+							label: function(context) {
+								return " " + context.dataset.label + ": " + get_text_from_bytes(context.parsed.y);
+							}
 						}
 					}
 				}
@@ -762,12 +736,17 @@ Class.subclass( Page.Base, "Page.History", {
 		}
 	},
 	
-	onDeactivate: function() {
-		// called when page is deactivated
+	destroy_charts: function() {
+		// release the chart instances before their canvases are replaced, as a resize re-renders the stats
 		for (var key in this.charts) {
 			this.charts[key].destroy();
 		}
 		this.charts = {};
+	},
+	
+	onDeactivate: function() {
+		// called when page is deactivated
+		this.destroy_charts();
 		
 		delete this.rows;
 		if (this.args && (this.args.sub == 'event_stats')) this.div.html( '' );

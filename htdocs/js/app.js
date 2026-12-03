@@ -765,8 +765,8 @@ app.extend({
 
 	chart_theme_colors: {
 		// light values are the Chart.js defaults; border and empty are the arc separators and the unfilled part of doughnuts
-		light: { border: '#fff', empty: 'rgba(0, 0, 0, 0.05)', font: '#666', grid: 'rgba(0, 0, 0, 0.1)', zero_line: 'rgba(0, 0, 0, 0.25)' },
-		dark: { border: '#161b22', empty: 'rgba(255, 255, 255, 0.08)', font: '#8b949e', grid: 'rgba(255, 255, 255, 0.08)', zero_line: 'rgba(255, 255, 255, 0.2)' }
+		light: { border: '#fff', empty: 'rgba(0, 0, 0, 0.05)', font: '#666', grid: 'rgba(0, 0, 0, 0.1)' },
+		dark: { border: '#161b22', empty: 'rgba(255, 255, 255, 0.08)', font: '#8b949e', grid: 'rgba(255, 255, 255, 0.08)' }
 	},
 	
 	getChartThemeColors: function() {
@@ -780,6 +780,7 @@ app.extend({
 		var all_empty = [ this.chart_theme_colors.light.empty, this.chart_theme_colors.dark.empty ];
 
 		this.chart_theme_plugin = {
+			id: 'cronicle_theme',
 			beforeUpdate: function(chart) {
 				var type = chart.config.type;
 				if ((type != 'pie') && (type != 'doughnut')) return;
@@ -795,26 +796,27 @@ app.extend({
 				} );
 			}
 		};
-		Chart.plugins.register( this.chart_theme_plugin );
+		Chart.register( this.chart_theme_plugin );
 	},
 
 	applyChartTheme: function() {
-		// set text and grid colors for new charts, then recolor and re-render the existing ones
+		// new charts take their text and grid colors from the defaults, but existing charts
+		// copy the scale colors into their own options at creation, so recolor those too
 		if (!window.Chart) return;
 		var colors = this.getChartThemeColors();
-		Chart.defaults.global.defaultFontColor = colors.font;
-		Chart.defaults.scale.gridLines.color = colors.grid;
-		Chart.defaults.scale.gridLines.zeroLineColor = colors.zero_line;
-		
-		Chart.helpers.each( Chart.instances, function(chart) {
-			// existing charts hold their own copy of the grid colors, merged from the defaults at creation
+		Chart.defaults.color = colors.font;
+		Chart.defaults.borderColor = colors.grid;
+
+		for (var id in Chart.instances) {
+			var chart = Chart.instances[id];
 			var scales = chart.options.scales || {};
-			[].concat( scales.xAxes || [], scales.yAxes || [] ).forEach( function(axis) {
-				axis.gridLines.color = colors.grid;
-				axis.gridLines.zeroLineColor = colors.zero_line;
-			} );
-			chart.update({ duration: 0 });
-		} );
+			for (var key in scales) {
+				scales[key].grid.color = colors.grid;
+				scales[key].ticks.color = colors.font;
+				scales[key].border.color = colors.grid;
+			}
+			chart.update('none');
+		}
 	},
 
 	styleLogFrames: function() {
