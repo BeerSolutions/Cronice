@@ -56,7 +56,7 @@ Class.subclass( Page.Base, "Page.Login", {
 				}
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().navPasswordRecovery()">Forgot Password...</div></td>';
 				html += '<td width="20">&nbsp;</td>';
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doLogin()"><i class="fa fa-sign-in">&nbsp;&nbsp;</i>Login</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doLogin()"><i class="fa-solid fa-right-to-bracket">&nbsp;&nbsp;</i>Login</div></td>';
 			html += '</tr></table></center></div>';
 		html += '</div>';
 		
@@ -184,7 +184,7 @@ Class.subclass( Page.Base, "Page.Login", {
 			html += '<div class="dialog_buttons"><center><table><tr>';
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().cancel()">Cancel</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doCreateAccount()"><i class="fa fa-user-plus">&nbsp;&nbsp;</i>Create</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doCreateAccount()"><i class="fa-solid fa-user-plus">&nbsp;&nbsp;</i>Create</div></td>';
 			html += '</tr></table></center></div>';
 		html += '</div>';
 		
@@ -280,7 +280,7 @@ Class.subclass( Page.Base, "Page.Login", {
 			html += '<div class="dialog_buttons"><center><table><tr>';
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().cancel()">Cancel</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doSendRecoveryEmail()"><i class="fa fa-envelope-o">&nbsp;&nbsp;</i>Send Email</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().doSendRecoveryEmail()"><i class="fa-regular fa-envelope">&nbsp;&nbsp;</i>Send Email</div></td>';
 			html += '</tr></table></center></div>';
 		html += '</div>';
 		
@@ -351,7 +351,7 @@ Class.subclass( Page.Base, "Page.Login", {
 			html += '</div>';
 			
 			html += '<div class="dialog_buttons"><center><table><tr>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().doResetPassword()"><i class="fa fa-key">&nbsp;&nbsp;</i>Reset Password</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().doResetPassword()"><i class="fa-solid fa-key">&nbsp;&nbsp;</i>Reset Password</div></td>';
 			html += '</tr></table></center></div>';
 		html += '</div>';
 		

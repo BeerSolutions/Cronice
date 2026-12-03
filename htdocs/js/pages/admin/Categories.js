@@ -72,7 +72,7 @@ Class.add( Page.Admin, {
 		
 		html += '<div style="height:30px;"></div>';
 		html += '<center><table><tr>';
-			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_category(-1)"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add Category...</div></td>';
+			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_category(-1)"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add Category...</div></td>';
 		html += '</tr></table></center>';
 		
 		html += '</div>'; // padding
@@ -133,7 +133,7 @@ Class.add( Page.Admin, {
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().cancel_category_edit()">Cancel</div></td>';
 				html += '<td width="50">&nbsp;</td>';
 				
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_category()"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add Category</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_category()"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add Category</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -222,7 +222,7 @@ Class.add( Page.Admin, {
 				html += '<td width="50">&nbsp;</td>';
 				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_category_dialog()">Delete Category...</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_category()"><i class="fa fa-floppy-o">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_category()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -366,8 +366,8 @@ Class.add( Page.Admin, {
 		// default notification options
 		var notif_expanded = !!(cat.notify_success || cat.notify_fail || cat.web_hook);
 		html += get_form_table_row( 'Notification', 
-			'<div style="font-size:13px;'+(notif_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Default Notification Options</span></div>' + 
-			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(notif_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Default Notification Options</legend>' + 
+			'<div style="font-size:13px;'+(notif_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Default Notification Options</span></div>' + 
+			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(notif_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Default Notification Options</legend>' + 
 				'<div class="plugin_params_label">Default Email on Success:</div>' + 
 				'<div class="plugin_params_content"><input type="text" id="fe_ec_notify_success" size="50" value="'+escape_text_field_value(cat.notify_success)+'" placeholder="email@sample.com" spellcheck="false" onChange="$P().update_add_remove_me($(this))"/><span class="link addme" onMouseUp="$P().add_remove_me($(this).prev())"></span></div>' + 
 				
@@ -384,8 +384,8 @@ Class.add( Page.Admin, {
 		// default resource limits
 		var res_expanded = !!(cat.memory_limit || cat.memory_sustain || cat.cpu_limit || cat.cpu_sustain || cat.log_max_size);
 		html += get_form_table_row( 'Limits', 
-			'<div style="font-size:13px;'+(res_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Default Resource Limits</span></div>' + 
-			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(res_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Default Resource Limits</legend>' + 
+			'<div style="font-size:13px;'+(res_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Default Resource Limits</span></div>' + 
+			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(res_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Default Resource Limits</legend>' + 
 				
 				'<div class="plugin_params_label">Default CPU Limit:</div>' + 
 				'<div class="plugin_params_content"><table cellspacing="0" cellpadding="0" class="fieldset_params_table"><tr>' + 

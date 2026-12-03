@@ -113,9 +113,10 @@
 			[ "symlinkCompress", "node_modules/chart.js/dist/chart.umd.min.js.map", "htdocs/js/external/" ],
 			[ "symlinkCompress", "node_modules/chartjs-adapter-moment/dist/chartjs-adapter-moment.min.js", "htdocs/js/external/" ],
 			
-			[ "symlinkCompress", "node_modules/font-awesome/css/font-awesome.min.css", "htdocs/css/" ],
-			[ "symlinkCompress", "node_modules/font-awesome/css/font-awesome.css.map", "htdocs/css/" ],
-			[ "copyFiles", "node_modules/font-awesome/fonts/*", "htdocs/fonts/" ],
+			[ "symlinkCompress", "node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css", "htdocs/css/" ],
+			[ "symlinkCompress", "node_modules/@fortawesome/fontawesome-free/css/solid.min.css", "htdocs/css/fontawesome-solid.min.css" ],
+			[ "symlinkCompress", "node_modules/@fortawesome/fontawesome-free/css/regular.min.css", "htdocs/css/fontawesome-regular.min.css" ],
+			[ "copyFiles", "node_modules/@fortawesome/fontawesome-free/webfonts/fa-{solid-900,regular-400}.woff2", "htdocs/webfonts/" ],
 			
 			[ "symlinkCompress", "node_modules/@mdi/font/css/materialdesignicons.min.css", "htdocs/css/" ],
 			[ "symlinkCompress", "node_modules/@mdi/font/css/materialdesignicons.min.css.map", "htdocs/css/" ],

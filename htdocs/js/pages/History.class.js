@@ -39,11 +39,11 @@ Class.subclass( Page.Base, "Page.History", {
 		html += '<div class="subtitle">';
 			html += 'All Completed Jobs';
 			// html += '<div class="subtitle_widget"><span class="link" onMouseUp="$P().refresh_user_list()"><b>Refresh</b></span></div>';
-			// html += '<div class="subtitle_widget"><i class="fa fa-search">&nbsp;</i><input type="text" id="fe_ul_search" size="15" placeholder="Find username..." style="border:0px;"/></div>';
+			// html += '<div class="subtitle_widget"><i class="fa-solid fa-magnifying-glass">&nbsp;</i><input type="text" id="fe_ul_search" size="15" placeholder="Find username..." style="border:0px;"/></div>';
 			var sorted_events = app.schedule.sort( function(a, b) {
 				return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 			} );
-			html += '<div class="subtitle_widget"><i class="fa fa-chevron-down">&nbsp;</i><select id="fe_hist_event" class="subtitle_menu" onChange="$P().jump_to_event_history()"><option value="">Filter by Event</option>' + render_menu_options( sorted_events, '', false ) + '</select></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_hist_event" class="subtitle_menu" onChange="$P().jump_to_event_history()"><option value="">Filter by Event</option>' + render_menu_options( sorted_events, '', false ) + '</select></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -113,7 +113,7 @@ Class.subclass( Page.Base, "Page.History", {
 				self.getNiceCategory( cat, col_width ),
 				self.getNicePlugin( plugin, col_width ),
 				self.getNiceGroup( null, job.hostname, col_width ),
-				(job.code == 0) ? '<span class="color_label green"><i class="fa fa-check">&nbsp;</i>Success</span>' : '<span class="color_label red"><i class="fa fa-warning">&nbsp;</i>Error</span>',
+				(job.code == 0) ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Success</span>' : '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error</span>',
 				get_nice_date_time( job.time_start, false, true ),
 				get_text_from_seconds( job.elapsed, true, false )
 				// actions.join(' | ')
@@ -233,7 +233,7 @@ Class.subclass( Page.Base, "Page.History", {
 			var nice_last_result = 'n/a';
 			if (rows.length > 0) {
 				var job = find_object( rows, { action: 'job_complete' } );
-				if (job) nice_last_result = (job.code == 0) ? '<span class="color_label green"><i class="fa fa-check">&nbsp;</i>Success</span>' : '<span class="color_label red"><i class="fa fa-warning">&nbsp;</i>Error</span>';
+				if (job) nice_last_result = (job.code == 0) ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Success</span>' : '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error</span>';
 			}
 			
 			html += '<div style="float:left; width:25%;">';
@@ -684,7 +684,7 @@ Class.subclass( Page.Base, "Page.History", {
 			var tds = [
 				'<div class="td_big"><a href="#JobDetails?id=' + job.id + '"><b>' + self.getNiceJob(job) + '</b></a></div>',
 				self.getNiceGroup( null, job.hostname, col_width ),
-				(job.code == 0) ? '<span class="color_label green"><i class="fa fa-check">&nbsp;</i>Success</span>' : '<span class="color_label red"><i class="fa fa-warning">&nbsp;</i>Error</span>',
+				(job.code == 0) ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Success</span>' : '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error</span>',
 				get_nice_date_time( job.time_start, false, true ),
 				get_text_from_seconds( job.elapsed, true, false ),
 				'' + cpu_avg + '%',

@@ -37,12 +37,12 @@
 		"ws": "8.23.1"
 	},
 	"dependencies": {
+		"@fortawesome/fontawesome-free": "7.3.1",
 		"@mdi/font": "7.4.47",
 		"async": "3.2.6",
 		"bcryptjs": "3.0.3",
 		"chart.js": "4.6.2",
 		"chartjs-adapter-moment": "1.0.1",
-		"font-awesome": "4.7.0",
 		"jquery": "4.1.0",
 		"jstimezonedetect": "1.0.7",
 		"moment": "2.31.0",

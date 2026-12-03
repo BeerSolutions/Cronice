@@ -65,7 +65,7 @@ Class.subclass( Page.Base, "Page.MyAccount", {
 			html += '<table><tr>';
 				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_account_dialog()">Delete Account...</div></td>';
 				html += '<td width="80">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().save_changes()"><i class="fa fa-floppy-o">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().save_changes()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';

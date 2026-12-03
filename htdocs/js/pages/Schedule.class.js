@@ -56,7 +56,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		// render table
 		var cols = [
-			config.hide_schedule_checkboxes ? '&nbsp;' : '<i class="fa fa-check-square-o"></i>', 
+			config.hide_schedule_checkboxes ? '&nbsp;' : '<i class="fa-regular fa-square-check"></i>', 
 			'Event Name', 
 			'Category', 
 			'Plugin', 
@@ -71,13 +71,13 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		html += '<div class="subtitle">';
 			html += 'Scheduled Events';
 			
-			html += '<div class="subtitle_widget"><i class="fa fa-search">&nbsp;</i><input type="text" id="fe_sch_keywords" size="10" placeholder="Find events..." style="border:0px;" value="' + escape_text_field_value( args.keywords ) + '"/></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-magnifying-glass">&nbsp;</i><input type="text" id="fe_sch_keywords" size="10" placeholder="Find events..." style="border:0px;" value="' + escape_text_field_value( args.keywords ) + '"/></div>';
 			
-			html += '<div class="subtitle_widget"><i class="fa fa-chevron-down">&nbsp;</i><select id="fe_sch_target" class="subtitle_menu" style="width:75px;" onChange="$P().set_search_filters()"><option value="">All Servers</option>' + this.render_target_menu_options( args.target ) + '</select></div>';
-			html += '<div class="subtitle_widget"><i class="fa fa-chevron-down">&nbsp;</i><select id="fe_sch_plugin" class="subtitle_menu" style="width:75px;" onChange="$P().set_search_filters()"><option value="">All Plugins</option>' + render_menu_options( app.plugins, args.plugin, false ) + '</select></div>';
-			html += '<div class="subtitle_widget"><i class="fa fa-chevron-down">&nbsp;</i><select id="fe_sch_cat" class="subtitle_menu" style="width:95px;" onChange="$P().set_search_filters()"><option value="">All Categories</option>' + render_menu_options( app.categories, args.category, false ) + '</select></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_sch_target" class="subtitle_menu" style="width:75px;" onChange="$P().set_search_filters()"><option value="">All Servers</option>' + this.render_target_menu_options( args.target ) + '</select></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_sch_plugin" class="subtitle_menu" style="width:75px;" onChange="$P().set_search_filters()"><option value="">All Plugins</option>' + render_menu_options( app.plugins, args.plugin, false ) + '</select></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_sch_cat" class="subtitle_menu" style="width:95px;" onChange="$P().set_search_filters()"><option value="">All Categories</option>' + render_menu_options( app.categories, args.category, false ) + '</select></div>';
 			
-			html += '<div class="subtitle_widget"><i class="fa fa-chevron-down">&nbsp;</i><select id="fe_sch_enabled" class="subtitle_menu" style="width:75px;" onChange="$P().set_search_filters()"><option value="">All Events</option>' + render_menu_options( [[1, 'Enabled'], [-1, 'Disabled'], ['success', "Last Run Success"], ['error', "Last Run Error"]], args.enabled, false ) + '</select></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_sch_enabled" class="subtitle_menu" style="width:75px;" onChange="$P().set_search_filters()"><option value="">All Events</option>' + render_menu_options( [[1, 'Enabled'], [-1, 'Disabled'], ['success', "Last Run Success"], ['error', "Last Run Error"]], args.enabled, false ) + '</select></div>';
 			
 			html += '<div class="clear"></div>';
 		html += '</div>';
@@ -139,9 +139,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		// header center (group by buttons)
 		var chtml = '';
 		chtml += '<div class="schedule_group_button_container">';
-		chtml += '<i class="fa fa-clock-o '+(group_by ? '' : 'selected')+'" title="Sort by Title" onMouseUp="$P().change_group_by(\'\')"></i>';
-		chtml += '<i class="fa fa-folder-open-o '+((group_by == 'category') ? 'selected' : '')+'" title="Group by Category" onMouseUp="$P().change_group_by(\'category\')"></i>';
-		chtml += '<i class="fa fa-plug '+((group_by == 'plugin') ? 'selected' : '')+'" title="Group by Plugin" onMouseUp="$P().change_group_by(\'plugin\')"></i>';
+		chtml += '<i class="fa-regular fa-clock '+(group_by ? '' : 'selected')+'" title="Sort by Title" onMouseUp="$P().change_group_by(\'\')"></i>';
+		chtml += '<i class="fa-regular fa-folder-open '+((group_by == 'category') ? 'selected' : '')+'" title="Group by Category" onMouseUp="$P().change_group_by(\'category\')"></i>';
+		chtml += '<i class="fa-solid fa-plug '+((group_by == 'plugin') ? 'selected' : '')+'" title="Group by Plugin" onMouseUp="$P().change_group_by(\'plugin\')"></i>';
 		chtml += '<i class="mdi mdi-server-network '+((group_by == 'group') ? 'selected' : '')+'" title="Group by Target" onMouseUp="$P().change_group_by(\'group\')"></i>';
 		chtml += '</div>';
 		cols.headerRight = chtml;
@@ -167,7 +167,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			var status_html = 'n/a';
 			if (app.state.jobCodes && (item.id in app.state.jobCodes)) {
 				var last_code = app.state.jobCodes[ item.id ];
-				status_html = last_code ? '<span class="color_label red clicky"><i class="fa fa-warning">&nbsp;</i>Error</span>' : '<span class="color_label green clicky"><i class="fa fa-check">&nbsp;</i>Success</span>';
+				status_html = last_code ? '<span class="color_label red clicky"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error</span>' : '<span class="color_label green clicky"><i class="fa-solid fa-check">&nbsp;</i>Success</span>';
 			}
 			
 			if (group && item.multiplex) {
@@ -220,7 +220,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		if (app.hasPrivilege('create_events')) {
 			html += '<div style="height:30px;"></div>';
 			html += '<center><table><tr>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_event(-1)"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add Event...</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_event(-1)"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add Event...</div></td>';
 			html += '</tr></table></center>';
 		}
 		
@@ -255,7 +255,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		for (var event_id in app.state.jobCodes) {
 			if (!(event_id in event_counts)) {
 				var last_code = app.state.jobCodes[event_id];
-				var status_html = last_code ? '<span class="color_label red clicky"><i class="fa fa-warning">&nbsp;</i>Error</span>' : '<span class="color_label green clicky"><i class="fa fa-check">&nbsp;</i>Success</span>';
+				var status_html = last_code ? '<span class="color_label red clicky"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error</span>' : '<span class="color_label green clicky"><i class="fa-solid fa-check">&nbsp;</i>Success</span>';
 				this.div.find('#ss_' + event_id).html( status_html );
 			}
 		}
@@ -504,7 +504,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			html += '<table><tr>';
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().cancel_event_edit()">Cancel</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_event()"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Create Event</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_event()"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Create Event</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -589,8 +589,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		html += '<div style="padding:20px;">';
 			html += '<div class="subtitle">';
 				html += 'Editing Event &ldquo;' + event.title + '&rdquo;';
-				html += '<div class="subtitle_widget" style="margin-left:5px;"><a href="#History?sub=event_history&id='+event.id+'"><i class="fa fa-arrow-circle-right">&nbsp;</i><b>Jump to History</b></a></div>';
-				html += '<div class="subtitle_widget"><a href="#History?sub=event_stats&id='+event.id+'"><i class="fa fa-arrow-circle-right">&nbsp;</i><b>Jump to Stats</b></a></div>';
+				html += '<div class="subtitle_widget" style="margin-left:5px;"><a href="#History?sub=event_history&id='+event.id+'"><i class="fa-solid fa-circle-arrow-right">&nbsp;</i><b>Jump to History</b></a></div>';
+				html += '<div class="subtitle_widget"><a href="#History?sub=event_stats&id='+event.id+'"><i class="fa-solid fa-circle-arrow-right">&nbsp;</i><b>Jump to Stats</b></a></div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
 		html += '</div>';
@@ -635,7 +635,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 				
 				// save
 				html += '<td width="30">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_event()"><i class="fa fa-floppy-o">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_event()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -1007,8 +1007,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			
 			var chain_expanded = !!(event.chain || event.chain_error);
 			html += get_form_table_row( 'Chain Reaction', 
-				'<div style="font-size:13px;'+(chain_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Chain Options</span></div>' + 
-				'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(chain_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Chain Options</legend>' + 
+				'<div style="font-size:13px;'+(chain_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Chain Options</span></div>' + 
+				'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(chain_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Chain Options</legend>' + 
 					'<div class="plugin_params_label">Run Event on Success:</div>' + 
 					'<div class="plugin_params_content"><select id="fe_ee_chain" style="width:90%; margin-left:10px; font-size:12px;"><option value="">(None)</option>' + render_menu_options( sorted_events, event.chain, false ) + '</select></div>' + 
 					
@@ -1024,8 +1024,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		// notification
 		var notif_expanded = !!(event.notify_success || event.notify_fail || event.web_hook);
 		html += get_form_table_row( 'Notification', 
-			'<div style="font-size:13px;'+(notif_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Notification Options</span></div>' + 
-			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(notif_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Notification Options</legend>' + 
+			'<div style="font-size:13px;'+(notif_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Notification Options</span></div>' + 
+			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(notif_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Notification Options</legend>' + 
 				'<div class="plugin_params_label">Email on Success:</div>' + 
 				'<div class="plugin_params_content"><input type="text" id="fe_ee_notify_success" size="50" value="'+escape_text_field_value(event.notify_success)+'" placeholder="email@sample.com" spellcheck="false" onChange="$P().update_add_remove_me($(this))"/><span class="link addme" onMouseUp="$P().add_remove_me($(this).prev())"></span></div>' + 
 				
@@ -1042,8 +1042,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		// resource limits
 		var res_expanded = !!(event.memory_limit || event.memory_sustain || event.cpu_limit || event.cpu_sustain || event.log_max_size);
 		html += get_form_table_row( 'Limits', 
-			'<div style="font-size:13px;'+(res_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Resource Limits</span></div>' + 
-			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(res_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Resource Limits</legend>' + 
+			'<div style="font-size:13px;'+(res_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Resource Limits</span></div>' + 
+			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(res_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Resource Limits</legend>' + 
 				
 				'<div class="plugin_params_label">CPU Limit:</div>' + 
 				'<div class="plugin_params_content"><table cellspacing="0" cellpadding="0" class="fieldset_params_table"><tr>' + 
@@ -1136,7 +1136,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			get_form_table_caption("Enter your crontab date/time expression here.") + 
 		'</table></center>';
 		
-		app.confirm( '<i class="fa fa-clock-o">&nbsp;</i>Import from Crontab', html, "Import", function(result) {
+		app.confirm( '<i class="fa-regular fa-clock">&nbsp;</i>Import from Crontab', html, "Import", function(result) {
 			app.clearError();
 			
 			if (result) {
@@ -1197,7 +1197,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			get_form_table_caption("Enter a title for your category here.") + 
 		'</table></center>';
 		
-		app.confirm( '<i class="fa fa-folder-open-o">&nbsp;</i>Quick Add Category', html, "Add", function(result) {
+		app.confirm( '<i class="fa-regular fa-folder-open">&nbsp;</i>Quick Add Category', html, "Add", function(result) {
 			app.clearError();
 			
 			if (result) {
@@ -1421,8 +1421,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		var event = this.event;
 		var timing = event.timing;
 		
-		html += '<div style="font-size:13px; margin-top:7px; display:none;"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Timing Details</span></div>';
-		html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px; max-width:600px;"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Timing Details</legend>';
+		html += '<div style="font-size:13px; margin-top:7px; display:none;"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Timing Details</span></div>';
+		html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px; max-width:600px;"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Timing Details</legend>';
 		
 		// html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px; max-width:600px;"><legend>Timing Details</legend>';
 		
@@ -1669,8 +1669,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			var plugin = find_object( app.plugins, { id: event.plugin } );
 			if (plugin && plugin.params && plugin.params.length) {
 				
-				html += '<div style="font-size:13px; margin-top:7px; display:none;"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Plugin Parameters</span></div>';
-				html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px;"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Plugin Parameters</legend>';
+				html += '<div style="font-size:13px; margin-top:7px; display:none;"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Plugin Parameters</span></div>';
+				html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px;"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Plugin Parameters</legend>';
 				
 				// html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px;"><legend>Plugin Parameters</legend>';
 				

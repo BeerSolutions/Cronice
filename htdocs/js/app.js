@@ -126,7 +126,7 @@ app.extend({
 		// update top-right display
 		var html = '';
 		html += '<div id="d_header_divider" class="right" style="margin-right:0;"></div>';
-		html += '<div class="header_option logout right" onMouseUp="app.doUserLogout()"><i class="fa fa-power-off fa-lg">&nbsp;&nbsp;</i>Logout</div>';
+		html += '<div class="header_option logout right" onMouseUp="app.doUserLogout()"><i class="fa-solid fa-power-off fa-lg">&nbsp;&nbsp;</i>Logout</div>';
 		html += '<div id="d_header_divider" class="right"></div>';
 		html += '<div id="d_header_user_bar" class="right" style="background-image:url(' + this.getUserAvatarURL( this.retina ? 64 : 32 ) + ')" onMouseUp="app.doMyAccount()">' + (this.user.full_name || app.username).replace(/\s+.+$/, '') + '</div>';
 		$('#d_header_user_container').html( html );
@@ -591,11 +591,11 @@ app.extend({
 		// update master switch display
 		var html = '';
 		if (this.hasPrivilege('state_update')) {
-			html = '<i '+(this.state.enabled ? 'class="fa fa-check-square-o">' : 'class="fa fa-square-o">')+'</i>&nbsp;<b>Scheduler Enabled</b>';
+			html = '<i '+(this.state.enabled ? 'class="fa-regular fa-square-check">' : 'class="fa-regular fa-square">')+'</i>&nbsp;<b>Scheduler Enabled</b>';
 		}
 		else {
-			if (this.state.enabled) html = '<i class="fa fa-check">&nbsp;</i><b>Scheduler Enabled</b>';
-			else html = '<i class="fa fa-times">&nbsp;</i><b>Scheduler Disabled</b>';
+			if (this.state.enabled) html = '<i class="fa-solid fa-check">&nbsp;</i><b>Scheduler Enabled</b>';
+			else html = '<i class="fa-solid fa-xmark">&nbsp;</i><b>Scheduler Disabled</b>';
 		}
 		
 		$('#d_tab_master')
@@ -720,7 +720,7 @@ app.extend({
 		if (checked === true) checked = "checked";
 		else if (checked === false) checked = "";
 		
-		return '<span id="'+id+'" class="color_label checkbox ' + checked + '" onMouseUp="app.toggle_color_checkbox(this)"><i class="fa '+(checked.match(/\bchecked\b/) ? 'fa-check-square-o' : 'fa-square-o')+'">&nbsp;</i>'+label+'</span>';
+		return '<span id="'+id+'" class="color_label checkbox ' + checked + '" onMouseUp="app.toggle_color_checkbox(this)"><i class="fa-regular '+(checked.match(/\bchecked\b/) ? 'fa-square-check' : 'fa-square')+'">&nbsp;</i>'+label+'</span>';
 	},
 	
 	initDarkMode: function() {
@@ -843,11 +843,11 @@ app.extend({
 		var $elem = $(elem);
 		if ($elem.hasClass('checked')) {
 			// uncheck
-			$elem.removeClass('checked').find('i').removeClass('fa-check-square-o').addClass('fa-square-o');
+			$elem.removeClass('checked').find('i').removeClass('fa-square-check').addClass('fa-square');
 		}
 		else {
 			// check
-			$elem.addClass('checked').find('i').addClass('fa-check-square-o').removeClass('fa-square-o');
+			$elem.addClass('checked').find('i').addClass('fa-square-check').removeClass('fa-square');
 		}
 	}
 	
