@@ -693,7 +693,7 @@ app.extend({
 	
 	load_password_estimator: function() {
 		// the estimator and its dictionaries are large, so load them once, only for pages with a password field
-		// resolves to the estimator, or to null if its scripts failed to load
+		// resolves to the estimator, or to null if it could not be loaded
 		if (this.password_estimator_promise) return this.password_estimator_promise;
 		
 		var scripts = [ 'core', 'language-common', 'language-en' ].map( function(name) {
@@ -716,8 +716,9 @@ app.extend({
 				graphs: common.adjacencyGraphs,
 				dictionary: Object.assign( {}, common.dictionary, english.dictionary )
 			});
-		}, function() {
-			Debug.trace("Failed to load the password strength estimator");
+		} ).catch( function(err) {
+			// also covers scripts served with a 200 status but without the expected global, e.g. a proxy error page
+			Debug.trace("Failed to load the password strength estimator: " + err);
 			return null;
 		} );
 		return this.password_estimator_promise;
@@ -737,8 +738,14 @@ app.extend({
 	confirm_password_strength: function(password, proceed) {
 		// check the password on submit, as it may have been pasted or autofilled without changing the meter,
 		// and call proceed if it is strong enough or the user chooses to keep it anyway
+		// repeated submits are ignored while the estimator is still loading, so they cannot send a second request
 		var self = this;
+		if (this.password_check_pending) return;
+		this.password_check_pending = true;
+		
 		this.load_password_estimator().then( function(estimator) {
+			self.password_check_pending = false;
+			
 			// without the estimator there is nothing to warn about, and the server does not require a strong password
 			var result = estimator ? estimator.check(password) : null;
 			if (!result || (result.score >= 3)) return proceed();

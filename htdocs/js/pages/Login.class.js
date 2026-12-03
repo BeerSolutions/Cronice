@@ -252,6 +252,7 @@ Class.subclass( Page.Base, "Page.Login", {
 	
 	doCreateAccount: function(force) {
 		// actually create account
+		if ($('#d_progress_bar').length) return; // the progress dialog is up, so a request is already in flight
 		app.clearError();
 		
 		var username = trim($('#fe_ca_username').val().toLowerCase());
@@ -424,6 +425,7 @@ Class.subclass( Page.Base, "Page.Login", {
 	
 	doResetPassword: function(force) {
 		// reset password now
+		if ($('#d_progress_bar').length) return; // the progress dialog is up, so a request is already in flight
 		var username = $('#fe_reset_username').val().toLowerCase();
 		var new_password = $('#fe_reset_password').val();
 		var recovery_key = this.recoveryKey;

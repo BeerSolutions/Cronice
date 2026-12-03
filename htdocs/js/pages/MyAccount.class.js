@@ -124,6 +124,7 @@ Class.subclass( Page.Base, "Page.MyAccount", {
 	
 	save_changes: function(force) {
 		// save changes to user info
+		if ($('#d_progress_bar').length) return; // the progress dialog is up, so a request is already in flight
 		app.clearError();
 		if (app.config.external_users) {
 			return app.doError("Users are managed by an external system, so you cannot make changes here.");
