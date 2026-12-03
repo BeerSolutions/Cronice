@@ -7,7 +7,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		warm: 'rgb(240,240,0)',
 		hot: '#F7464A',
 		progress: '#3f7ed5',
-		empty: 'rgba(0, 0, 0, 0.05)'
+		empty: app.chart_theme_colors.light.empty
 	},
 	
 	onInit: function() {
@@ -402,7 +402,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		else {
 			var size = get_inner_window_size();
 			var iheight = size.height - 100;
-			html += '<iframe id="i_arch_job_log" style="width:100%; height:' + iheight + 'px; border:none;" frameborder="0" src="' + app.base_api_url + '/app/get_job_log?id=' + job.id + '&t=' + token + '"></iframe>';
+			html += '<iframe id="i_arch_job_log" onload="app.styleLogFrames()" style="width:100%; height:' + iheight + 'px; border:none;" frameborder="0" src="' + app.base_api_url + '/app/get_job_log?id=' + job.id + '&t=' + token + '"></iframe>';
 		}
 		
 		this.div.html( html );
@@ -686,7 +686,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// swap out job log size warning with IFRAME containing inline log
 		this.get_log_url(false, false, function(url) {
 			var iheight = get_inner_window_size().height - 100;
-			$('#d_job_log_warning').html('<iframe id="i_arch_job_log" style="width:100%; height:' + iheight + 'px; border:none;" frameborder="0" src="' + url + '"></iframe>');
+			$('#d_job_log_warning').html('<iframe id="i_arch_job_log" onload="app.styleLogFrames()" style="width:100%; height:' + iheight + 'px; border:none;" frameborder="0" src="' + url + '"></iframe>');
 		});
 	},
 	
