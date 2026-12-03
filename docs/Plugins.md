@@ -101,6 +101,8 @@ If your Plugin writes anything other than JSON to STDOUT (or STDERR), it is auto
 
 Please note that the once you send a JSON line containing the `complete` flag, Cronicle will consider your job completed, and *not process any further JSON updates from your Plugin*.  So make sure it is the **last** JSON line you send for a job.
 
+A JSON line nested more than 100 levels deep is ignored as a whole, and the error is logged.
+
 #### Reporting Progress
 
 In addition to reporting success or failure at the end of a job, you can also optionally report progress at custom intervals while your job is running.  This is how Cronicle can display its visual progress meter in the UI, as well as calculate the estimated time remaining.  To update the progress of a job, simply print a JSON document with a `progress` property, set to a number between `0.0` and `1.0`.  Example:
@@ -204,6 +206,8 @@ Remember that your job must complete successfully in order to trigger the chain 
 ```json
 { "chain_error": "e29bf12db" }
 ```
+
+Both properties take an Event ID as a string.  Any other value (such as an object) is ignored when the job completes, and the error is logged.
 
 You set both the `chain` and `chain_error` properties, to run different events on success / failure.
 
