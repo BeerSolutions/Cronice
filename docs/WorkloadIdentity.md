@@ -1,0 +1,330 @@
+&larr; *[Return to the main document](https://github.com/jhuckaby/Cronicle/blob/master/README.md)*
+
+<hr/>
+
+<!-- toc -->
+- [Workload Identity](#workload-identity)
+	* [How It Works](#how-it-works)
+	* [Cronicle Configuration](#cronicle-configuration)
+		+ [Issuer](#issuer)
+		+ [Signing Keys](#signing-keys)
+		+ [Exporting the JWKS](#exporting-the-jwks)
+		+ [Rotating Keys](#rotating-keys)
+	* [Event Configuration](#event-configuration)
+		+ [Identity Properties](#identity-properties)
+		+ [Who Can Change It](#who-can-change-it)
+	* [What the Job Receives](#what-the-job-receives)
+		+ [Files and Environment Variables](#files-and-environment-variables)
+		+ [Inherited Credentials](#inherited-credentials)
+		+ [Token Claims](#token-claims)
+		+ [Refresh](#refresh)
+		+ [Cleanup](#cleanup)
+	* [Google Cloud](#google-cloud)
+	* [AWS](#aws)
+	* [Azure](#azure)
+	* [Security Notes and Limitations](#security-notes-and-limitations)
+
+# Workload Identity
+
+Cronicle can give each job a short-lived OpenID Connect (OIDC) token, signed by Cronicle itself.  Cloud providers that support workload identity federation exchange that token for their own short-lived credentials.  Jobs then reach Google Cloud, AWS or Azure without static keys on disk, in the same way as Kubernetes pods with projected service account tokens.
+
+## How It Works
+
+1. The primary server holds RSA signing keys, and publishes the public keys as a JSON Web Key Set (JWKS).
+2. You register Cronicle as an OIDC identity provider at your cloud provider, and grant access to the token subject of each event (`event:<event_id>`).
+3. When a job of an event with an identity starts, the primary signs a token for it.  The job's server writes the token to a private file, and points the cloud SDKs at it through environment variables.
+4. The SDKs read the file whenever they need new credentials.  Cronicle replaces the file before the token expires, for as long as the job runs.
+
+Google Cloud accepts an uploaded JWKS, so Cronicle does not need to be reachable from the internet for it.  AWS and Azure fetch the keys from the issuer, so for them the [discovery endpoints](#exporting-the-jwks) must be publicly reachable over HTTPS.
+
+## Cronicle Configuration
+
+### Issuer
+
+The `iss` claim of every token.  It must match the issuer configured at the cloud provider exactly.  It defaults to [base_app_url](Configuration.md#base_app_url), and you can set it explicitly with [identity_issuer](Configuration.md#identity_issuer):
+
+```js
+"identity_issuer": "https://cronicle.example.com"
+```
+
+Trailing slashes are removed.  Cloud providers require an `https://` issuer, even when they never contact it.  Changing the issuer later breaks the trust at every provider, so choose a stable name.
+
+### Signing Keys
+
+The primary server creates the keys on its first start, and stores them in storage under `global/identity_keys`.  All primary-eligible servers share them through storage.  The set always contains:
+
+- the **current** key, which signs tokens,
+- the **next** key, already published, which becomes the current key at the next rotation,
+- **retired** keys, published for 24 hours after rotation so that tokens they signed remain verifiable.
+
+Keys are RSA 2048-bit, and tokens are signed with `RS256`, which Google Cloud, AWS and Azure all accept.  The set never holds more than 8 keys, the maximum Google Cloud accepts in an uploaded JWKS.
+
+### Exporting the JWKS
+
+The public keys are available in three ways:
+
+- `GET /.well-known/jwks.json`, and the discovery document at `GET /.well-known/openid-configuration` (no authentication; they contain public keys only).
+- The [get_identity_keys](APIReference.md#get_identity_keys) API (administrators only).
+- The command line, which reads storage directly and works while Cronicle runs:
+
+```
+/opt/cronicle/bin/control.sh jwks > jwks.json
+```
+
+If Cronicle runs behind a reverse proxy under a path prefix, for example with the issuer `https://example.com/cronicle`, the proxy must route `https://example.com/cronicle/.well-known/...` to Cronicle's `/.well-known/...`.
+
+### Rotating Keys
+
+Rotate keys with the [rotate_identity_keys](APIReference.md#rotate_identity_keys) API.  Rotation promotes the next key to signing, retires the current key, and adds a new next key.  Because the new signing key was already published as the next key, rotation does not break jobs as long as the provider has the JWKS from after the previous rotation.
+
+With an uploaded JWKS (Google Cloud), upload the new JWKS after **every** rotation.  If you rotate twice without uploading, the provider does not know the signing key, and token exchanges fail until you upload it.
+
+## Event Configuration
+
+An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.
+
+```js
+"identity": {
+	"provider": "gcp",
+	"audience": "//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/my-pool/providers/my-provider",
+	"service_account": "my-service-account@my-project.iam.gserviceaccount.com"
+}
+```
+
+### Identity Properties
+
+| Provider | Property | Description |
+|----------|----------|-------------|
+| (all) | `provider` | `gcp`, `aws`, `azure`, or an empty string for a raw token. |
+| raw | `audience` | **(Required)** The `aud` claim of the token. |
+| `gcp` | `audience` | **(Required)** The full resource name of the Workload Identity Provider, starting with `//iam.googleapis.com/`.  The token's `aud` claim is this name with an `https:` prefix, which is the provider's default allowed audience. |
+| `gcp` | `service_account` | Optional.  E-mail of a service account to impersonate.  Without it, the job uses the federated identity directly. |
+| `gcp` | `token_lifetime` | Optional.  Lifetime of the impersonated access token in seconds, 600 to 43200.  Requires `service_account`.  Lifetimes above one hour need the organization policy `constraints/iam.allowServiceAccountCredentialLifetimeExtension`. |
+| `aws` | `role_arn` | **(Required)** ARN of the IAM role to assume. |
+| `aws` | `audience` | Optional.  Defaults to `sts.amazonaws.com`. |
+| `azure` | `client_id` | **(Required)** Client ID of the app registration or user-assigned managed identity. |
+| `azure` | `tenant_id` | **(Required)** Microsoft Entra tenant ID. |
+| `azure` | `audience` | Optional.  Defaults to `api://AzureADTokenExchange`. |
+
+Other properties are rejected.  In particular, the token subject cannot be set: it is always derived from the event ID.  An event whose saved `identity` is not valid, such as a property of that name saved by an older version of Cronicle, does not run: each launch fails with an error until an administrator corrects or removes the identity.
+
+### Who Can Change It
+
+The identity gives cloud access to whatever the event runs.  Therefore:
+
+- Only administrators can add, change or remove an event's identity.
+- On an event with an identity, only administrators can change the Plugin, the Plugin parameters (such as the script) or the target.  Other users with the `edit_events` privilege can still edit everything else.
+- When a non-administrator runs such an event manually, per-run overrides of the Plugin parameters and the target are ignored.
+- When such an event runs as a [chain reaction](Plugins.md#chain-reaction-control), the `chain_params` of the source job are ignored, whoever edited the source event.
+- A run that was queued, or interrupted by a shutdown and rerun, before the event's identity was added or changed runs with the saved Plugin, Plugin parameters and target, not with the ones it was queued with.  Runs queued under the same identity keep their per-run overrides, because these rules already applied to them.  A run that is starting while an administrator changes the identity keeps the identity its settings were checked against, so the change applies from the next run.
+- Jobs cannot change the identity through `update_event`, even with [allow_event_updates_from_jobs](Configuration.md#allow_event_updates_from_jobs).  A job launched under another identity than the event has when it finishes, or under none, cannot change the Plugin, Plugin parameters or target through `update_event` either, and an `update_event` saved with an event that has an identity never changes them.
+
+Data still reaches such a job from users who are not administrators: `post_data` and the other per-run overrides of [run_event](APIReference.md#run_event) (unless the user has `job_read_only`), and the `chain_data` of a source job in a chain reaction.  This is input to the script, not code, but a script that runs with cloud access should validate it like any untrusted input.
+
+## What the Job Receives
+
+### Files and Environment Variables
+
+Every job of an event with an identity gets a token file, and these environment variables:
+
+| Provider | Variable | Value |
+|----------|----------|-------|
+| (all) | `CRONICLE_IDENTITY_TOKEN_FILE` | Path of the token file. |
+| `gcp` | `GOOGLE_APPLICATION_CREDENTIALS` | Path of a generated credential configuration of type `external_account`, read by the Google Cloud client libraries. |
+| `gcp` | `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` | The same file, for the `gcloud` and `gsutil` command line tools. |
+| `aws` | `AWS_WEB_IDENTITY_TOKEN_FILE` | Path of the token file. |
+| `aws` | `AWS_ROLE_ARN` | The configured role ARN. |
+| `aws` | `AWS_ROLE_SESSION_NAME` | `cronicle-<job_id>`, visible in CloudTrail. |
+| `azure` | `AZURE_FEDERATED_TOKEN_FILE` | Path of the token file. |
+| `azure` | `AZURE_CLIENT_ID` | The configured client ID. |
+| `azure` | `AZURE_TENANT_ID` | The configured tenant ID. |
+| `aws` | `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE` | `/dev/null`, see [Inherited Credentials](#inherited-credentials). |
+
+These variables override the same names from [job_env](Configuration.md#job_env), the Plugin parameters and the daemon's own environment.
+
+The files live in `<log_dir>/identity/<job_id>/`.  The directory belongs to the daemon (mode `0711`, so it cannot be listed), and each file belongs to the job's user, with mode `0600`.  The Google Cloud credential configuration contains no secret; it looks like this:
+
+```js
+{
+	"type": "external_account",
+	"audience": "//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/my-pool/providers/my-provider",
+	"subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+	"token_url": "https://sts.googleapis.com/v1/token",
+	"credential_source": {
+		"file": "/opt/cronicle/logs/identity/jmx7us59x0w/token",
+		"format": { "type": "text" }
+	},
+	"service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/my-service-account@my-project.iam.gserviceaccount.com:generateAccessToken"
+}
+```
+
+### Inherited Credentials
+
+Cloud SDKs look for credentials in a fixed order, and several sources come before workload identity.  A job could therefore run with static credentials it inherited, instead of its identity, without any error.  To prevent that, Cronicle removes these variables from the environment of a job with a provider, whether they come from the daemon, [job_env](Configuration.md#job_env) or the Plugin parameters:
+
+| Provider | Removed variables | Why |
+|----------|-------------------|-----|
+| `aws` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_CREDENTIAL_EXPIRATION`, `AWS_CREDENTIAL_SCOPE`, the legacy `AWS_ACCESS_KEY`, `AWS_SECRET_KEY` and `AWS_SECURITY_TOKEN`, and `AWS_PROFILE`, `AWS_DEFAULT_PROFILE` | Static credentials come first in every AWS SDK.  A profile selects credentials from the shared files. |
+| `azure` | `AZURE_CLIENT_SECRET`, `AZURE_CLIENT_CERTIFICATE_PATH`, `AZURE_CLIENT_CERTIFICATE_PASSWORD`, `AZURE_CLIENT_SEND_CERTIFICATE_CHAIN`, `AZURE_USERNAME`, `AZURE_PASSWORD`, `AZURE_TOKEN_CREDENTIALS` | `DefaultAzureCredential` tries `EnvironmentCredential` before `WorkloadIdentityCredential`, and would combine a secret, certificate or password with the identity's client ID.  `AZURE_TOKEN_CREDENTIALS` can restrict the chain to another credential. |
+| `azure` | `ARM_CLIENT_CERTIFICATE`, `ARM_CLIENT_CERTIFICATE_PATH`, `ARM_CLIENT_CERTIFICATE_PASSWORD`, `ARM_CLIENT_SECRET`, `ARM_CLIENT_SECRET_FILE_PATH`, `ARM_OIDC_TOKEN`, `ARM_OIDC_TOKEN_FILE_PATH` | The Terraform `azurerm` provider tries a client certificate and a client secret before OIDC.  An inherited OIDC token belongs to another workload: it would replace the job's token, or conflict with it. |
+| `gcp` | `CLOUDSDK_AUTH_ACCESS_TOKEN_FILE`, `GOOGLE_OAUTH_ACCESS_TOKEN`, `GOOGLE_CREDENTIALS`, `GOOGLE_CLOUD_KEYFILE_JSON`, `GCLOUD_KEYFILE_JSON`, `GOOGLE_BACKEND_CREDENTIALS` | `gcloud` prefers an access token file over the credential file override.  The Terraform Google provider prefers the next four variables over Application Default Credentials, and the Terraform `gcs` backend does the same with `GOOGLE_BACKEND_CREDENTIALS` and `GOOGLE_CREDENTIALS`.  The client libraries always use `GOOGLE_APPLICATION_CREDENTIALS` first. |
+
+Files cannot be removed, so for AWS Cronicle also points `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE` at `/dev/null`.  Some AWS SDKs, such as JavaScript v3 and Rust, read the default profile of `~/.aws/credentials` and `~/.aws/config` before the web identity variables, and that profile may hold keys, a `credential_process`, an SSO session or a role to assume.
+
+As a consequence, a job with the AWS provider sees no settings from `~/.aws/config` either.  Set the ones it needs as environment variables (in [job_env](Configuration.md#job_env), the daemon's environment or the script), which are kept:
+
+| Setting in `~/.aws/config` | Environment variable |
+|----------------------------|----------------------|
+| `region` | `AWS_REGION` (the AWS CLI and Python SDK also read `AWS_DEFAULT_REGION`) |
+| `ca_bundle` | `AWS_CA_BUNDLE` |
+| `endpoint_url` | `AWS_ENDPOINT_URL`, or `AWS_ENDPOINT_URL_<SERVICE>` |
+| `retry_mode`, `max_attempts` | `AWS_RETRY_MODE`, `AWS_MAX_ATTEMPTS` |
+| `sts_regional_endpoints` | `AWS_STS_REGIONAL_ENDPOINTS` (without it, older SDKs use the global STS endpoint, which works) |
+| `use_fips_endpoint`, `use_dualstack_endpoint` | `AWS_USE_FIPS_ENDPOINT`, `AWS_USE_DUALSTACK_ENDPOINT` |
+
+The `s3` section (such as `addressing_style` or `use_accelerate_endpoint`) has no common environment variable; set it in the script's client configuration.  The role session name is not affected, because Cronicle passes it in `AWS_ROLE_SESSION_NAME`.
+
+For the Terraform `azurerm` provider, set `ARM_USE_AKS_WORKLOAD_IDENTITY=true` (or `use_aks_workload_identity = true` in the provider block).  The provider then reads `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`, which Cronicle sets.  It stops with an error if `ARM_CLIENT_ID` or `ARM_TENANT_ID` are also set to other values.
+
+A raw token (empty provider) points no SDK at anything, so nothing is removed for it.
+
+What remains:
+
+- Fallbacks that come after workload identity in the SDK chains are left alone: container credentials and instance metadata (AWS), managed identity and developer tool logins (Azure), and the metadata server (Google Cloud).  They are only used when the workload identity is not configured at all.
+- Tools with their own login state are not affected.  An `az login` session of the job's user is still used by `az` commands, and an active `gcloud` configuration that sets `auth/access_token_file` still takes precedence over the credential file override.  Run jobs with an identity as a user without such logins.
+- Credentials that a script passes to an SDK explicitly, or reads from a file on its own, are outside Cronicle's control.
+
+### Token Claims
+
+| Claim | Value |
+|-------|-------|
+| `iss` | The [issuer](#issuer). |
+| `sub` | `event:<event_id>`.  Stable for the life of the event, and the value to bind IAM permissions to. |
+| `aud` | The audience, see [Identity Properties](#identity-properties). |
+| `iat`, `exp` | Issue and expiry time.  Tokens are valid for one hour. |
+| `jti` | A random token ID. |
+| `event_id`, `job_id`, `category`, `hostname` | Informational.  Do not base access decisions on them: `category` and `hostname` change when the event moves. |
+
+The `sub` format is part of Cronicle's interface and will not change.  Event IDs never change once created, so renaming an event keeps its access.  Deleting an event and creating a new one with the same custom ID gives the new event the same access.
+
+### Refresh
+
+The primary server replaces each token at half of its lifetime, for every active job, including jobs on remote servers, jobs waiting for a retry on the primary, and jobs adopted after a primary failover or a restart.  A job that waits for a retry on a remote server gets a new token within seconds of starting again.  The new token replaces the file atomically, so a job never reads a partial token.  Jobs can therefore run for longer than any token lifetime, for example over 24 hours.
+
+Only the primary signs tokens.  If a remote server loses its connection to the primary, or there is no primary for a while, its running jobs keep going but their token files are no longer replaced.  The last token expires between about 30 and 60 minutes later, after which the job can no longer obtain new cloud credentials (credentials it already obtained stay valid for their own lifetime).  Refreshing resumes as soon as a primary reaches the server again.
+
+### Cleanup
+
+- When a job finishes, fails or is aborted, its server deletes the job's directory.  Retries reuse the files until the last attempt.
+- If the daemon crashes or is killed, the files stay until the next start, when the server deletes the files of all jobs that did not survive.  Detached jobs that are still running keep theirs, and receive new tokens again.  A left-behind token expires within an hour.
+- Tokens never appear in job logs, in the daemon logs, in the job records in storage, or in the job object sent to Plugins.  Only the path of the token file is passed to the job.
+
+## Google Cloud
+
+Google Cloud can use an uploaded JWKS, so Cronicle can stay on a private network.  The issuer must still be an `https://` URL, but Google never contacts it.
+
+1. Create a workload identity pool:
+
+```
+gcloud iam workload-identity-pools create my-pool --location=global
+```
+
+2. Export the JWKS, and create an OIDC provider with it.  Map the token subject to `google.subject`:
+
+```
+/opt/cronicle/bin/control.sh jwks > jwks.json
+
+gcloud iam workload-identity-pools providers create-oidc my-provider \
+	--location=global \
+	--workload-identity-pool=my-pool \
+	--issuer-uri=https://cronicle.example.com \
+	--attribute-mapping=google.subject=assertion.sub \
+	--jwk-json-path=jwks.json
+```
+
+3. Grant access to the subject of each event.  Either directly to resources:
+
+```
+gcloud storage buckets add-iam-policy-binding gs://my-bucket \
+	--role=roles/storage.objectViewer \
+	--member=principal://iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/my-pool/subject/event:my_event_id
+```
+
+Or let the event impersonate a service account, and set `service_account` in the event's identity:
+
+```
+gcloud iam service-accounts add-iam-policy-binding my-service-account@my-project.iam.gserviceaccount.com \
+	--role=roles/iam.workloadIdentityUser \
+	--member=principal://iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/my-pool/subject/event:my_event_id
+```
+
+4. In the event, choose the Google Cloud provider, and enter the provider's full resource name, `//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/my-pool/providers/my-provider`.
+
+After every [key rotation](#rotating-keys), upload the new JWKS:
+
+```
+gcloud iam workload-identity-pools providers update-oidc my-provider \
+	--location=global \
+	--workload-identity-pool=my-pool \
+	--jwk-json-path=jwks.json
+```
+
+## AWS
+
+AWS fetches the discovery document and the keys from the issuer, so `https://<issuer>/.well-known/openid-configuration` and the JWKS must be publicly reachable over HTTPS.
+
+1. Create an IAM OIDC identity provider for the issuer, with the audience `sts.amazonaws.com`:
+
+```
+aws iam create-open-id-connect-provider \
+	--url https://cronicle.example.com \
+	--client-id-list sts.amazonaws.com
+```
+
+2. Create a role whose trust policy only accepts the event's subject:
+
+```js
+{
+	"Version": "2012-10-17",
+	"Statement": [{
+		"Effect": "Allow",
+		"Principal": { "Federated": "arn:aws:iam::123456789012:oidc-provider/cronicle.example.com" },
+		"Action": "sts:AssumeRoleWithWebIdentity",
+		"Condition": {
+			"StringEquals": {
+				"cronicle.example.com:aud": "sts.amazonaws.com",
+				"cronicle.example.com:sub": "event:my_event_id"
+			}
+		}
+	}]
+}
+```
+
+3. In the event, choose the AWS provider and enter the role ARN.  The AWS SDKs and CLI pick up the role from the environment variables.
+
+## Azure
+
+Microsoft Entra ID fetches the discovery document and the keys from the issuer, so they must be publicly reachable over HTTPS.
+
+1. Add a federated identity credential to an app registration, or to a user-assigned managed identity, with the Cronicle issuer, the event's subject and the audience `api://AzureADTokenExchange`:
+
+```
+az ad app federated-credential create --id 00000000-0000-0000-0000-000000000000 --parameters '{
+	"name": "cronicle-my-event",
+	"issuer": "https://cronicle.example.com",
+	"subject": "event:my_event_id",
+	"audiences": ["api://AzureADTokenExchange"]
+}'
+```
+
+2. Grant the app or managed identity access to the resources the job needs.
+3. In the event, choose the Azure provider, and enter the client ID and the tenant ID.  `WorkloadIdentityCredential` and `DefaultAzureCredential` in the Azure Identity libraries pick them up from the environment variables.
+
+## Security Notes and Limitations
+
+- The private signing keys live in storage, next to user records and API keys.  Protect storage and its backups accordingly.  Anyone with the keys can sign tokens for any event.
+- Every server in the cluster can read the private signing keys, because every server has full access to the shared storage.  Taking over **any** server, including a worker that never runs a job with an identity, therefore gives access to **all** identities, not only to the tokens of that server's jobs.  Cronicle cannot limit this in code: a server that reads storage can read every record in it, and any primary-eligible server must be able to sign tokens after a failover.  Treat the whole cluster as one trust boundary, and keep servers that must not reach your cloud resources in a separate Cronicle cluster with its own storage.
+- Remote servers receive the tokens of their own jobs from the primary over the server-to-server connection, which is plain HTTP unless both `https` and `https_force` are enabled (see [Web Server Configuration](Configuration.md#web-server-configuration)).  Anyone who can watch the traffic between the servers can capture tokens, each valid for up to an hour.  Enable `https` and `https_force` when jobs with an identity run on remote servers, or keep the cluster traffic on a trusted network.
+- Jobs that run as the same user can read each other's token files.  Run events with different identities as different users (the Plugin's user setting) when they must be isolated from each other.
+- The data export of [storage-cli](CommandLine.md#data-import-and-export) does not include the signing keys.  A server set up from an export creates new keys, so register its JWKS again.
+- Token validation requires reasonably synchronized clocks.  Keep the servers on NTP.

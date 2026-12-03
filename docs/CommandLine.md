@@ -11,6 +11,7 @@
 	* [Server Startup](#server-startup)
 	* [Upgrading Cronicle](#upgrading-cronicle)
 	* [Data Import and Export](#data-import-and-export)
+	* [Workload Identity Keys](#workload-identity-keys)
 	* [Storage Migration Tool](#storage-migration-tool)
 
 # Command Line
@@ -184,6 +185,16 @@ mkdir -p $BACKUP_DIR
 /opt/cronicle/bin/control.sh export $BACKUP_FILE --verbose
 find $BACKUP_DIR -mtime +365 -type f -exec rm -v {} \;
 ```
+
+## Workload Identity Keys
+
+To print the public [Workload Identity](WorkloadIdentity.md) signing keys as a JSON Web Key Set, for example to upload them to Google Cloud, use the `jwks` command.  It reads storage directly, so it works whether Cronicle is running or not, but the primary server must have started once to create the keys:
+
+```
+/opt/cronicle/bin/control.sh jwks > jwks.json
+```
+
+The output contains public keys only.  To rotate the keys, use the [rotate_identity_keys](APIReference.md#rotate_identity_keys) API.
 
 ## Storage Migration Tool
 

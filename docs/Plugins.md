@@ -242,6 +242,8 @@ In addition to passing `chain_data` to chained events (see above), you can also 
 
 Note that the contents of the `chain_params` object will be *shallow-merged* into the event's default Plugin params, so your object can be sparsely populated.  This is done so that you can replace any keys that you want, or even add new ones, and you do not need to specify all the params the event is expecting.
 
+If the chained event has a [workload identity](WorkloadIdentity.md), `chain_params` are ignored, because only administrators may change what runs with its cloud access.  `chain_data` is still passed.
+
 #### Custom Data Tables
 
 If your Plugin produces statistics or other tabular data at the end of a run, you can have Cronicle render this into a table on the Job Details page.  Simply print a JSON object with a property named `table`, containing the following keys:
@@ -328,6 +330,8 @@ This would cause the event to be disabled, so the schedule would no longer launc
 ```json
 { "update_event": { "enabled": 0 } }
 ```
+
+The update must pass the same checks as event data sent to the API, so for example `plugin`, `target` and `category` must be IDs, and it cannot contain another `update_event`.  An update with an invalid property is ignored as a whole, and the error is logged.
 
 #### Custom Job Labels
 
