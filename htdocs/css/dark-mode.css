@@ -188,26 +188,38 @@ body.dark-theme .swatch.plain {
 
 body.dark-theme .data_table tr.red td,
 body.dark-theme .swatch.red {
-	background: linear-gradient(90deg, #461b1b 0%, #2d1212 100%);
-	border-left: 3px solid var(--error-color);
+	background: #3a1717;
+}
+
+body.dark-theme .data_table tr.red td:first-child {
+	box-shadow: inset 3px 0 0 var(--error-color);
 }
 
 body.dark-theme .data_table tr.green td,
 body.dark-theme .swatch.green {
-	background: linear-gradient(90deg, #1b4620 0%, #12291a 100%);
-	border-left: 3px solid var(--success-color);
+	background: #173720;
+}
+
+body.dark-theme .data_table tr.green td:first-child {
+	box-shadow: inset 3px 0 0 var(--success-color);
 }
 
 body.dark-theme .data_table tr.blue td,
 body.dark-theme .swatch.blue {
-	background: linear-gradient(90deg, #1b2d46 0%, #12202d 100%);
-	border-left: 3px solid var(--highlight-color);
+	background: #17263a;
+}
+
+body.dark-theme .data_table tr.blue td:first-child {
+	box-shadow: inset 3px 0 0 var(--highlight-color);
 }
 
 body.dark-theme .data_table tr.yellow td,
 body.dark-theme .swatch.yellow {
-	background: linear-gradient(90deg, #46391b 0%, #2d2512 100%);
-	border-left: 3px solid var(--warning-color);
+	background: #3a2f17;
+}
+
+body.dark-theme .data_table tr.yellow td:first-child {
+	box-shadow: inset 3px 0 0 var(--warning-color);
 }
 
 body.dark-theme .data_table tr.purple td,
@@ -317,6 +329,10 @@ body.dark-theme span.color_label.gray {
 
 body.dark-theme span.color_label.checkbox {
 	background: #30363d;
+}
+
+body.dark-theme span.color_label.checkbox.checked {
+	background: #1f6feb;
 }
 
 body.dark-theme span.color_label.checkbox:hover {
@@ -505,7 +521,7 @@ body.dark-theme .invalid {
 	cursor: pointer;
 	font-size: 16px;
 	padding: 0 8px;
-	color: #ccc;
+	color: var(--header-text-color);
 	line-height: 45px;
 	user-select: none;
 	-moz-user-select: none;
@@ -513,7 +529,7 @@ body.dark-theme .invalid {
 }
 
 #d_theme_toggle:hover {
-	color: #fff;
+	color: var(--highlight-color);
 }
 
 /* === Inline Styles Overrides === */
