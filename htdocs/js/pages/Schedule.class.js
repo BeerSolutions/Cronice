@@ -693,8 +693,19 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		this.event = event;
 		
+		// The editor rebuilds params from the current plugin definition, which may differ
+		// from the saved params.  Leave out what only administrators can change, so the
+		// server keeps the saved values.
+		var updates = event;
+		if (this.is_identity_locked()) {
+			updates = copy_object( event );
+			delete updates.plugin;
+			delete updates.params;
+			delete updates.target;
+		}
+		
 		app.showProgress( 1.0, "Saving event..." );
-		app.api.post( 'app/update_event', event, this.save_event_finish.bind(this) );
+		app.api.post( 'app/update_event', updates, this.save_event_finish.bind(this) );
 	},
 	
 	save_event_finish: function(resp, tx) {
@@ -776,6 +787,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		// get html for editing a event (or creating a new one)
 		var html = '';
 		var event = this.event;
+		var locked = this.is_identity_locked();
+		var disabled = locked ? ' disabled="disabled"' : '';
 		
 		// event title
 		html += get_form_table_row( 'Event Name', '<input type="text" id="fe_ee_title" style="width:90%" value="'+escape_text_field_value(event.title)+'" spellcheck="false"/>' );
@@ -804,7 +817,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		// target (server group or individual server)
 		html += get_form_table_row( 'Target', 
-			'<select id="fe_ee_target" onChange="$P().set_event_target(this.options[this.selectedIndex].value)">' + this.render_target_menu_options( event.target ) + '</select>'
+			'<select id="fe_ee_target"' + disabled + ' onChange="$P().set_event_target(this.options[this.selectedIndex].value)">' + this.render_target_menu_options( event.target ) + '</select>'
 		);
 		
 		/*html += get_form_table_row( 'Target', 
@@ -813,7 +826,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 				'<td style="padding-left:15px;"><input type="checkbox" id="fe_ee_multiplex" value="1" ' + (event.multiplex ? 'checked="checked"' : '') + ' onChange="$P().setGroupVisible(\'mp\',this.checked).setGroupVisible(\'algo\',!this.checked)"/><label for="fe_ee_multiplex">Multiplex</label></td>' + 
 			'</tr></table>' 
 		);*/
-		html += get_form_table_caption( 
+		html += get_form_table_caption( locked ? 
+			"Only administrators can change the target of an event with a workload identity." : 
 			"Select a target server group or individual server to run the event on."
 			// "Multiplex means that the event will run on <b>all</b> matched servers simultaneously." 
 		);
@@ -874,10 +888,11 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 		} );
 		
-		html += get_form_table_row( 'Plugin', '<select id="fe_ee_plugin" onMouseDown="this.options[0].disabled=true" onChange="$P().change_edit_plugin()"><option value="">Select Plugin</option>' + render_menu_options(app.plugins, event.plugin, false) + '</select>' );
+		html += get_form_table_row( 'Plugin', '<select id="fe_ee_plugin"' + disabled + ' onMouseDown="this.options[0].disabled=true" onChange="$P().change_edit_plugin()"><option value="">Select Plugin</option>' + render_menu_options(app.plugins, event.plugin, false) + '</select>' );
 		
 		// plugin params
 		html += get_form_table_row( '', '<div id="d_ee_plugin_params">' + this.get_plugin_params_html() + '</div>' );
+		if (locked) html += get_form_table_caption( "Only administrators can change the plugin and parameters of an event with a workload identity." );
 		html += get_form_table_spacer();
 		
 		// timing
@@ -1094,6 +1109,12 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}, 1 );
 		
 		return html;
+	},
+	
+	is_identity_locked: function() {
+		// Only administrators can change the plugin, params or target of an event
+		// with an identity, so the editor shows them read-only and never saves them.
+		return !app.isAdmin() && !!this.event.identity;
 	},
 	
 	get_identity_edit_html: function() {
@@ -1773,13 +1794,14 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		var html = '';
 		var event = this.event;
 		var params = event.params;
+		var locked = this.is_identity_locked();
 		
 		if (event.plugin) {
 			var plugin = find_object( app.plugins, { id: event.plugin } );
 			if (plugin && plugin.params && plugin.params.length) {
 				
 				html += '<div style="font-size:13px; margin-top:7px; display:none;"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Plugin Parameters</span></div>';
-				html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px;"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Plugin Parameters</legend>';
+				html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px;"' + (locked ? ' disabled="disabled"' : '') + '><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Plugin Parameters</legend>';
 				
 				// html += '<fieldset style="margin-top:7px; padding:10px 10px 0 10px;"><legend>Plugin Parameters</legend>';
 				
@@ -1816,7 +1838,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 				} // foreach param
 				
 				html += '</fieldset>';
-				html += '<div class="caption" style="margin-top:6px;">Select the plugin parameters for the event.</div>';
+				if (!locked) html += '<div class="caption" style="margin-top:6px;">Select the plugin parameters for the event.</div>';
 			} // plugin params
 			else {
 				html += '<div class="caption">The selected plugin has no editable parameters.</div>';
