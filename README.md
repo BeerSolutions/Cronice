@@ -17,6 +17,7 @@ Everything in Cronicle v1 works as before. On top of it, this fork adds:
 - **Dark mode.** A sun/moon toggle in the header, with an automatic mode that follows the system theme. Charts, job logs and tables are themed as well ([#1](https://github.com/BeerSolutions/Cronice/pull/1), [#3](https://github.com/BeerSolutions/Cronice/pull/3)).
 - **Single sign-on.** Sign in to the web UI with any OpenID Connect provider that supports discovery (Google Workspace, Microsoft Entra ID, Okta, Keycloak, Authentik and others). See [Single Sign-On (OIDC)](docs/Configuration.md#single-sign-on-oidc) ([#10](https://github.com/BeerSolutions/Cronice/pull/10), [#13](https://github.com/BeerSolutions/Cronice/pull/13)).
 - **Workload identity federation.** Jobs can get short-lived OpenID Connect tokens to access Google Cloud, AWS or Azure without static credentials, with Cronice as the token issuer. See [Workload Identity](docs/WorkloadIdentity.md) ([#8](https://github.com/BeerSolutions/Cronice/pull/8)).
+- **Release sources.** An event can take its code from the releases of a GitHub repository: Cronice downloads new release assets by polling, or early after a signed GitHub webhook, verifies an optional `.sha256` and gives each job the directory of the current version. See [Release Sources](docs/Releases.md) ([#12](https://github.com/BeerSolutions/Cronice/pull/12)).
 - **Maximum jobs per server group.** A server group can limit how many jobs each of its servers runs at once ([#6](https://github.com/BeerSolutions/Cronice/pull/6)).
 - **Aborting a Shell Script job stops everything it started.** Background processes launched by the script are no longer left running ([#5](https://github.com/BeerSolutions/Cronice/pull/5)).
 - **`control.sh` works through symlinks**, for example when linked into `/usr/local/bin` ([#4](https://github.com/BeerSolutions/Cronice/pull/4)).
@@ -63,6 +64,7 @@ The Cronicle v1 documentation applies to Cronice and lives in [`docs/`](docs/):
 - [Inner Workings](docs/InnerWorkings.md)
 - [API Reference](docs/APIReference.md)
 - [Workload Identity](docs/WorkloadIdentity.md)
+- [Release Sources](docs/Releases.md)
 - [Security](docs/Security.md)
 - [Development](docs/Development.md)
 
@@ -70,7 +72,7 @@ The original Cronicle v1 readme is kept as [`README-v1.md`](README-v1.md). Where
 
 ## Migrating from Cronicle v1
 
-Cronice uses the same configuration format, storage layout and plugin interface as Cronicle v1, and nothing was removed from them. The one known difference is in the API: `user/*` calls made with GET now return 405, use POST (the web UI already does). Point it at your existing `conf/` and data directories, or copy them over, build it (`node bin/build.js dist`) and start it. The new features are optional: single sign-on is off until `oidc` is configured (once it is, password login is limited to local administrators), and a server group has no job limit until you set one.
+Cronice uses the same configuration format, storage layout and plugin interface as Cronicle v1, and nothing was removed from them. The one known difference is in the API: `user/*` calls made with GET now return 405, use POST (the web UI already does). Point it at your existing `conf/` and data directories, or copy them over, build it (`node bin/build.js dist`) and start it. The new features are optional: single sign-on is off until `oidc` is configured (once it is, password login is limited to local administrators), a server group has no job limit until you set one, and release sources are disabled while `releases.base_dir` is empty.
 
 Back up your data first, and stop Cronicle before starting Cronice on the same storage. Going back to Cronicle afterwards is not tested.
 
