@@ -34,7 +34,7 @@
 	"overrides": {
 		"nanoid": "3.3.18",
 		"basic-ftp": "6.2.6",
-		"ws": "8.21.0"
+		"ws": "8.23.1"
 	},
 	"dependencies": {
 		"async": "2.6.4",
@@ -42,11 +42,11 @@
 		"chart.js": "2.9.4",
 		"font-awesome": "4.7.0",
 		"jquery": "3.5.0",
-		"jstimezonedetect": "1.0.6",
+		"jstimezonedetect": "1.0.7",
 		"mdi": "1.9.33",
 		"moment": "2.31.0",
-		"moment-timezone": "0.5.35",
-		"netmask": "2.0.1",
+		"moment-timezone": "0.6.6",
+		"netmask": "2.1.2",
 		"pixl-args": "^1.0.3",
 		"pixl-boot": "^2.0.1",
 		"pixl-class": "^1.0.2",
@@ -64,11 +64,11 @@
 		"pixl-server-web": "^3.0.6",
 		"pixl-tools": "^2.0.6",
 		"pixl-webapp": "^2.0.3",
-		"sanitize-html": "2.18.1",
+		"sanitize-html": "2.18.2",
 		"shell-quote": "1.12.0",
-		"socket.io": "4.8.3",
-		"socket.io-client": "4.8.3",
-		"uglify-js": "3.14.3",
+		"socket.io": "4.8.4",
+		"socket.io-client": "4.8.4",
+		"uglify-js": "3.19.3",
 		"uncatch": "^1.0.0",
 		"zxcvbn": "3.5.0"
 	},
