@@ -292,8 +292,8 @@ var StorageDoctor = {
 				var page_idx = list.first_page;
 				
 				async.whilst(
-					function() { 
-						return (page_idx <= list.last_page) && !need_rebuild; 
+					function(callback) {
+						callback( null, (page_idx <= list.last_page) && !need_rebuild );
 					},
 					function(callback) {
 						// check each page
@@ -363,7 +363,7 @@ var StorageDoctor = {
 		this.logPrint(3, "Repairing list: " + key);
 		
 		async.whilst(
-			function() { return page_idx <= list.last_page; },
+			function(callback) { callback( null, page_idx <= list.last_page ); },
 			function(callback) {
 				// load each page, ignore errors, delete page
 				self.storage.get( key + '/' + page_idx, function(err, data) {

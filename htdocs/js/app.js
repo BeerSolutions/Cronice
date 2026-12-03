@@ -73,7 +73,7 @@ app.extend({
 		this.server_groups = [];
 		
 		// timezone support
-		this.tz = this.config.tz || jstz.determine().name();
+		this.tz = this.config.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
 		this.zones = moment.tz.names();
 		
 		// preload a few essential images
@@ -126,7 +126,7 @@ app.extend({
 		// update top-right display
 		var html = '';
 		html += '<div id="d_header_divider" class="right" style="margin-right:0;"></div>';
-		html += '<div class="header_option logout right" onMouseUp="app.doUserLogout()"><i class="fa fa-power-off fa-lg">&nbsp;&nbsp;</i>Logout</div>';
+		html += '<div class="header_option logout right" onMouseUp="app.doUserLogout()"><i class="fa-solid fa-power-off fa-lg">&nbsp;&nbsp;</i>Logout</div>';
 		html += '<div id="d_header_divider" class="right"></div>';
 		html += '<div id="d_header_user_bar" class="right" style="background-image:url(' + this.getUserAvatarURL( this.retina ? 64 : 32 ) + ')" onMouseUp="app.doMyAccount()">' + (this.user.full_name || app.username).replace(/\s+.+$/, '') + '</div>';
 		$('#d_header_user_container').html( html );
@@ -591,11 +591,11 @@ app.extend({
 		// update master switch display
 		var html = '';
 		if (this.hasPrivilege('state_update')) {
-			html = '<i '+(this.state.enabled ? 'class="fa fa-check-square-o">' : 'class="fa fa-square-o">')+'</i>&nbsp;<b>Scheduler Enabled</b>';
+			html = '<i '+(this.state.enabled ? 'class="fa-regular fa-square-check">' : 'class="fa-regular fa-square">')+'</i>&nbsp;<b>Scheduler Enabled</b>';
 		}
 		else {
-			if (this.state.enabled) html = '<i class="fa fa-check">&nbsp;</i><b>Scheduler Enabled</b>';
-			else html = '<i class="fa fa-times">&nbsp;</i><b>Scheduler Disabled</b>';
+			if (this.state.enabled) html = '<i class="fa-solid fa-check">&nbsp;</i><b>Scheduler Enabled</b>';
+			else html = '<i class="fa-solid fa-xmark">&nbsp;</i><b>Scheduler Disabled</b>';
 		}
 		
 		$('#d_tab_master')
@@ -684,32 +684,76 @@ app.extend({
 		$cont.html( '<div class="psi_bar"></div>' );
 		$div.append( $cont );
 		
-		$field.keyup( function() {
-			setTimeout( function() {
-				app.update_password_strength($field, $cont);
-			}, 1 );
+		$field.on( 'input', function() {
+			app.update_password_strength($field, $cont);
 		} );
 		
-		if (!window.zxcvbn) load_script('js/external/zxcvbn.js');
+		this.load_password_estimator();
+	},
+	
+	load_password_estimator: function() {
+		// the estimator and its dictionaries are large, so load them once, only for pages with a password field
+		// resolves to the estimator, or to null if its scripts failed to load
+		if (this.password_estimator_promise) return this.password_estimator_promise;
+		
+		var scripts = [ 'core', 'language-common', 'language-en' ].map( function(name) {
+			return new Promise( function(resolve, reject) {
+				var script = document.createElement('script');
+				script.src = 'js/external/zxcvbn-ts/' + name + '/zxcvbn-ts.js';
+				script.onload = resolve;
+				script.onerror = reject;
+				document.head.appendChild( script );
+			} );
+		} );
+		
+		this.password_estimator_promise = Promise.all( scripts ).then( function() {
+			var zxcvbnts = window.zxcvbnts;
+			var common = zxcvbnts['language-common'];
+			var english = zxcvbnts['language-en'];
+		
+			return new zxcvbnts.core.ZxcvbnFactory({
+				translations: english.translations,
+				graphs: common.adjacencyGraphs,
+				dictionary: Object.assign( {}, common.dictionary, english.dictionary )
+			});
+		}, function() {
+			Debug.trace("Failed to load the password strength estimator");
+			return null;
+		} );
+		return this.password_estimator_promise;
 	},
 	
 	update_password_strength: function($field, $cont) {
-		// update password strength indicator after keypress
-		if (window.zxcvbn) {
+		// update password strength indicator as the password changes
+		this.load_password_estimator().then( function(estimator) {
+			if (!estimator) return;
 			var password = $field.val();
-			var result = zxcvbn( password );
-			// Debug.trace("Password score: " + password + ": " + result.score);
 			var $bar = $cont.find('div.psi_bar');
 			$bar.removeClass('str0 str1 str2 str3 str4');
-			if (password.length) $bar.addClass('str' + result.score);
-			app.last_password_strength = result;
-		}
+			if (password.length) $bar.addClass('str' + estimator.check(password).score);
+		} );
 	},
 	
-	get_password_warning: function() {
+	confirm_password_strength: function(password, proceed) {
+		// check the password on submit, as it may have been pasted or autofilled without changing the meter,
+		// and call proceed if it is strong enough or the user chooses to keep it anyway
+		var self = this;
+		this.load_password_estimator().then( function(estimator) {
+			// without the estimator there is nothing to warn about, and the server does not require a strong password
+			var result = estimator ? estimator.check(password) : null;
+			if (!result || (result.score >= 3)) return proceed();
+		
+			self.confirm( '<span style="color:red">Insecure Password Warning</span>', self.get_password_warning(result), "Proceed", function(confirmed) {
+				if (confirmed) proceed();
+			} );
+		} );
+	},
+	
+	get_password_warning: function(result) {
 		// return string of text used for bad password dialog
-		var est_length = app.last_password_strength.crack_time_display;
-		if (est_length == 'instant') est_length = 'instantly';
+		// offline attack on a slow hash at 10k guesses per second
+		var est_length = result.crackTimes.offlineSlowHashingXPerSecond.display;
+		if (est_length == 'less than a second') est_length = 'instantly';
 		else est_length = 'in about ' + est_length;
 		
 		return "The password you entered is <b>insecure</b>, and could be easily compromised by hackers.  Our anaysis indicates that it could be cracked via brute force " + est_length + ". For more details see <a href=\"http://en.wikipedia.org/wiki/Password_strength\" target=\"_blank\">this article</a>.<br/><br/>Do you really want to use this password?";
@@ -720,7 +764,7 @@ app.extend({
 		if (checked === true) checked = "checked";
 		else if (checked === false) checked = "";
 		
-		return '<span id="'+id+'" class="color_label checkbox ' + checked + '" onMouseUp="app.toggle_color_checkbox(this)"><i class="fa '+(checked.match(/\bchecked\b/) ? 'fa-check-square-o' : 'fa-square-o')+'">&nbsp;</i>'+label+'</span>';
+		return '<span id="'+id+'" class="color_label checkbox ' + checked + '" onMouseUp="app.toggle_color_checkbox(this)"><i class="fa-regular '+(checked.match(/\bchecked\b/) ? 'fa-square-check' : 'fa-square')+'">&nbsp;</i>'+label+'</span>';
 	},
 	
 	initDarkMode: function() {
@@ -765,8 +809,8 @@ app.extend({
 
 	chart_theme_colors: {
 		// light values are the Chart.js defaults; border and empty are the arc separators and the unfilled part of doughnuts
-		light: { border: '#fff', empty: 'rgba(0, 0, 0, 0.05)', font: '#666', grid: 'rgba(0, 0, 0, 0.1)', zero_line: 'rgba(0, 0, 0, 0.25)' },
-		dark: { border: '#161b22', empty: 'rgba(255, 255, 255, 0.08)', font: '#8b949e', grid: 'rgba(255, 255, 255, 0.08)', zero_line: 'rgba(255, 255, 255, 0.2)' }
+		light: { border: '#fff', empty: 'rgba(0, 0, 0, 0.05)', font: '#666', grid: 'rgba(0, 0, 0, 0.1)' },
+		dark: { border: '#161b22', empty: 'rgba(255, 255, 255, 0.08)', font: '#8b949e', grid: 'rgba(255, 255, 255, 0.08)' }
 	},
 	
 	getChartThemeColors: function() {
@@ -780,6 +824,7 @@ app.extend({
 		var all_empty = [ this.chart_theme_colors.light.empty, this.chart_theme_colors.dark.empty ];
 
 		this.chart_theme_plugin = {
+			id: 'cronicle_theme',
 			beforeUpdate: function(chart) {
 				var type = chart.config.type;
 				if ((type != 'pie') && (type != 'doughnut')) return;
@@ -795,26 +840,27 @@ app.extend({
 				} );
 			}
 		};
-		Chart.plugins.register( this.chart_theme_plugin );
+		Chart.register( this.chart_theme_plugin );
 	},
 
 	applyChartTheme: function() {
-		// set text and grid colors for new charts, then recolor and re-render the existing ones
+		// new charts take their text and grid colors from the defaults, but existing charts
+		// copy the scale colors into their own options at creation, so recolor those too
 		if (!window.Chart) return;
 		var colors = this.getChartThemeColors();
-		Chart.defaults.global.defaultFontColor = colors.font;
-		Chart.defaults.scale.gridLines.color = colors.grid;
-		Chart.defaults.scale.gridLines.zeroLineColor = colors.zero_line;
-		
-		Chart.helpers.each( Chart.instances, function(chart) {
-			// existing charts hold their own copy of the grid colors, merged from the defaults at creation
+		Chart.defaults.color = colors.font;
+		Chart.defaults.borderColor = colors.grid;
+
+		for (var id in Chart.instances) {
+			var chart = Chart.instances[id];
 			var scales = chart.options.scales || {};
-			[].concat( scales.xAxes || [], scales.yAxes || [] ).forEach( function(axis) {
-				axis.gridLines.color = colors.grid;
-				axis.gridLines.zeroLineColor = colors.zero_line;
-			} );
-			chart.update({ duration: 0 });
-		} );
+			for (var key in scales) {
+				scales[key].grid.color = colors.grid;
+				scales[key].ticks.color = colors.font;
+				scales[key].border.color = colors.grid;
+			}
+			chart.update('none');
+		}
 	},
 
 	styleLogFrames: function() {
@@ -841,11 +887,11 @@ app.extend({
 		var $elem = $(elem);
 		if ($elem.hasClass('checked')) {
 			// uncheck
-			$elem.removeClass('checked').find('i').removeClass('fa-check-square-o').addClass('fa-square-o');
+			$elem.removeClass('checked').find('i').removeClass('fa-square-check').addClass('fa-square');
 		}
 		else {
 			// check
-			$elem.addClass('checked').find('i').addClass('fa-check-square-o').removeClass('fa-square-o');
+			$elem.addClass('checked').find('i').addClass('fa-square-check').removeClass('fa-square');
 		}
 	}
 	

@@ -59,7 +59,7 @@ Class.add( Page.Admin, {
 			// render nearby servers differently
 			if (server.nearby) {
 				var tds = [
-					'<div class="td_big" style="font-weight:normal"><div class="ellip" style="max-width:'+col_width+'px;"><i class="fa fa-eye">&nbsp;</i>' + server.hostname.replace(/\.[\w\-]+\.\w+$/, '') + '</div></div>',
+					'<div class="td_big" style="font-weight:normal"><div class="ellip" style="max-width:'+col_width+'px;"><i class="fa-regular fa-eye">&nbsp;</i>' + server.hostname.replace(/\.[\w\-]+\.\w+$/, '') + '</div></div>',
 					(server.ip || 'n/a').replace(/^\:\:ffff\:(\d+\.\d+\.\d+\.\d+)$/, '$1'),
 					'-', '(Nearby)', '-', '-', '-', '-',
 					'<span class="link" onMouseUp="$P().add_server_from_list('+idx+')"><b>Add Server</b></span>'
@@ -105,7 +105,7 @@ Class.add( Page.Admin, {
 				'<div class="td_big">' + self.getNiceGroup(null, server.hostname, col_width) + '</div>',
 				(server.ip || 'n/a').replace(/^\:\:ffff\:(\d+\.\d+\.\d+\.\d+)$/, '$1'),
 				group_names.length ? group_names.join(', ') : '(None)',
-				server.master ? '<span class="color_label green"><i class="fa fa-check">&nbsp;</i>Primary</span>' : (eligible ? '<span class="color_label purple">Backup</span>' : '<span class="color_label blue">Worker</span>'),
+				server.master ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Primary</span>' : (eligible ? '<span class="color_label purple">Backup</span>' : '<span class="color_label blue">Worker</span>'),
 				num_jobs ? commify( num_jobs ) : '(None)',
 				get_text_from_seconds( server.uptime, true, true ).replace(/\bday\b/, 'days'),
 				short_float(cpu) + '%',
@@ -120,7 +120,7 @@ Class.add( Page.Admin, {
 		
 		html += '<div style="height:25px;"></div>';
 		html += '<center><table><tr>';
-			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().add_server()"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add Server...</div></td>';
+			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().add_server()"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add Server...</div></td>';
 		html += '</tr></table></center>';
 		
 		html += '<div style="height:30px;"></div>';
@@ -172,7 +172,7 @@ Class.add( Page.Admin, {
 		
 		html += '<div style="height:25px;"></div>';
 		html += '<center><table><tr>';
-			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_group(-1)"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add Group...</div></td>';
+			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_group(-1)"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add Group...</div></td>';
 		html += '</tr></table></center>';
 		
 		html += '</div>'; // padding

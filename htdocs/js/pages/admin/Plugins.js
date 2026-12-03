@@ -78,7 +78,7 @@ Class.add( Page.Admin, {
 		
 		html += '<div style="height:30px;"></div>';
 		html += '<center><table><tr>';
-			html += '<td><div class="button" style="width:140px;" onMouseUp="$P().edit_plugin(-1)"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add New Plugin...</div></td>';
+			html += '<td><div class="button" style="width:140px;" onMouseUp="$P().edit_plugin(-1)"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add New Plugin...</div></td>';
 		html += '</tr></table></center>';
 		
 		html += '</div>'; // padding
@@ -164,7 +164,7 @@ Class.add( Page.Admin, {
 			html += '<table><tr>';
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().cancel_plugin_edit()">Cancel</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_plugin()"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Create Plugin</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_plugin()"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Create Plugin</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -256,7 +256,7 @@ Class.add( Page.Admin, {
 				html += '<td width="50">&nbsp;</td>';
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().do_copy_plugin()">Copy Plugin...</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_plugin()"><i class="fa fa-floppy-o">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_plugin()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -375,8 +375,8 @@ Class.add( Page.Admin, {
 		// advanced options
 		var adv_expanded = !!(plugin.cwd || plugin.uid);
 		html += get_form_table_row( 'Advanced', 
-			'<div style="font-size:13px;'+(adv_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa fa-plus-square-o">&nbsp;</i>Advanced Options</span></div>' + 
-			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(adv_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa fa-minus-square-o">&nbsp;</i>Advanced Options</legend>' + 
+			'<div style="font-size:13px;'+(adv_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Advanced Options</span></div>' + 
+			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(adv_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Advanced Options</legend>' + 
 				'<div class="plugin_params_label">Working Directory (CWD):</div>' + 
 				'<div class="plugin_params_content"><input type="text" id="fe_ep_cwd" size="50" value="'+escape_text_field_value(plugin.cwd)+'" placeholder="" spellcheck="false"/></div>' + 
 				
@@ -424,7 +424,7 @@ Class.add( Page.Admin, {
 				'<span class="link" onMouseUp="$P().delete_plugin_param('+idx+')"><b>Delete</b></span>'
 			];
 			html += '<tr>';
-			html += '<td><span class="link" style="font-family:monospace; font-weight:bold; white-space:nowrap;" onMouseUp="$P().edit_plugin_param('+idx+')"><i class="fa fa-cog">&nbsp;&nbsp;</i>' + param.id + '</span></td>';
+			html += '<td><span class="link" style="font-family:monospace; font-weight:bold; white-space:nowrap;" onMouseUp="$P().edit_plugin_param('+idx+')"><i class="fa-solid fa-gear">&nbsp;&nbsp;</i>' + param.id + '</span></td>';
 			// html += '<td><span class="link" style="font-weight:bold" onMouseUp="$P().edit_plugin_param('+idx+')">' + param.title + '</span></td>';
 			if (param.title) html += '<td><b>&ldquo;' + param.title + '&rdquo;</b></td>';
 			else html += '<td>(n/a)</td>';
@@ -515,7 +515,7 @@ Class.add( Page.Admin, {
 			html += '<div id="d_epp_editor" style="margin:5px 10px 5px 10px;">' + this.get_plugin_param_editor_html() + '</div>';
 		html += '</fieldset>';
 		
-		app.confirm( '<i class="fa fa-cog">&nbsp;&nbsp;</i>' + (edit ? "Edit Parameter" : "Add Parameter"), html, edit ? "OK" : "Add", function(result) {
+		app.confirm( '<i class="fa-solid fa-gear">&nbsp;&nbsp;</i>' + (edit ? "Edit Parameter" : "Add Parameter"), html, edit ? "OK" : "Add", function(result) {
 			app.clearError();
 			
 			if (result) {

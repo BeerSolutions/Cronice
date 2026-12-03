@@ -86,15 +86,15 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		var type = '';
 		if (job.abort_reason || job.unknown) {
 			type = 'warning';
-			icon = 'exclamation-circle';
+			icon = 'circle-exclamation';
 		}
 		else if (job.code) {
 			type = 'error';
-			icon = 'exclamation-triangle';
+			icon = 'triangle-exclamation';
 		}
 		else {
 			type = 'success';
-			icon = 'check-circle';
+			icon = 'circle-check';
 		}
 		
 		if (!job.description && job.code) {
@@ -124,7 +124,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			html += job_desc_html;
 		}
 		else {
-			html += '<i class="fa fa-'+icon+' fa-lg" style="transform-origin:50% 50%; transform:scale(1.25); -webkit-transform:scale(1.25);">&nbsp;&nbsp;&nbsp;</i>' + job_desc_html;
+			html += '<i class="fa-solid fa-'+icon+' fa-lg" style="transform-origin:50% 50%; transform:scale(1.25); -webkit-transform:scale(1.25);">&nbsp;&nbsp;&nbsp;</i>' + job_desc_html;
 		}
 		html += '</div></div>';
 		return html;
@@ -207,8 +207,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		
 		html += '<div class="subtitle" style="margin-top:7px; margin-bottom:13px;">';
 			html += 'Completed Job';
-			if (event.id && !event.multiplex) html += '<div class="subtitle_widget" style="margin-left:2px;"><span class="link" onMouseUp="$P().run_again()"><i class="fa fa-repeat">&nbsp;</i><b>Run Again</b></span></div>';
-			if (app.isAdmin()) html += '<div class="subtitle_widget"><span class="link abort" onMouseUp="$P().delete_job()"><i class="fa fa-trash-o">&nbsp;</i><b>Delete Job</b></span></div>';
+			if (event.id && !event.multiplex) html += '<div class="subtitle_widget" style="margin-left:2px;"><span class="link" onMouseUp="$P().run_again()"><i class="fa-solid fa-arrow-rotate-right">&nbsp;</i><b>Run Again</b></span></div>';
+			if (app.isAdmin()) html += '<div class="subtitle_widget"><span class="link abort" onMouseUp="$P().delete_job()"><i class="fa-regular fa-trash-can">&nbsp;</i><b>Delete Job</b></span></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -382,8 +382,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		html += '<div class="subtitle" style="margin-top:15px;">';
 			html += 'Job Event Log';
 			if (job.log_file_size) html += ' (' + get_text_from_bytes(job.log_file_size, 1) + ')';
-		html += '<div class="subtitle_widget" style="margin-left:2px;"><a href="javascript:$P().open_log(false, false)"><i class="fa fa-external-link">&nbsp;</i><b>View Full Log</b></a></div>';
-		html += '<div class="subtitle_widget"><a href="javascript:$P().do_download_log()"><i class="fa fa-download">&nbsp;</i><b>Download Log</b></a></div>';
+		html += '<div class="subtitle_widget" style="margin-left:2px;"><a href="javascript:$P().open_log(false, false)"><i class="fa-solid fa-up-right-from-square">&nbsp;</i><b>View Full Log</b></a></div>';
+		html += '<div class="subtitle_widget"><a href="javascript:$P().do_download_log()"><i class="fa-solid fa-download">&nbsp;</i><b>Download Log</b></a></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -490,15 +490,11 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			},
 			options: {
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: false,
-					position: 'right',
-				},
-				title: {
-					display: false,
-					text: ''
+				plugins: {
+					legend: {
+						display: false
+					}
 				},
 				animation: {
 					animateScale: true,
@@ -550,15 +546,11 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			options: {
 				events: [],
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: false,
-					position: 'right',
-				},
-				title: {
-					display: false,
-					text: ''
+				plugins: {
+					legend: {
+						display: false
+					}
 				},
 				animation: {
 					animateScale: true,
@@ -616,15 +608,11 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			options: {
 				events: [],
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: false,
-					position: 'right',
-				},
-				title: {
-					display: false,
-					text: ''
+				plugins: {
+					legend: {
+						display: false
+					}
 				},
 				animation: {
 					animateScale: true,
@@ -753,19 +741,19 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		}
 		
 		// update on server
-		$('#s_watch_job > i').removeClass().addClass('fa fa-spin fa-spinner');
+		$('#s_watch_job > i').removeClass().addClass('fa-solid fa-spinner fa-spin');
 		
 		app.api.post( 'app/update_job', { id: job.id, notify_success: job.notify_success, notify_fail: job.notify_fail }, function(resp) {
 			watch_enabled = !watch_enabled;
 			if (watch_enabled) {
 				app.showMessage('success', "You will now be notified via e-mail when the job completes (success or fail).");
 				$('#s_watch_job').css('color', '#3f7ed5');
-				$('#s_watch_job > i').removeClass().addClass('fa fa-check-square-o');
+				$('#s_watch_job > i').removeClass().addClass('fa-regular fa-square-check');
 			}
 			else {
 				app.showMessage('success', "You will no longer be notified about this job.");
 				$('#s_watch_job').css('color', '#777');
-				$('#s_watch_job > i').removeClass().addClass('fa fa-square-o');
+				$('#s_watch_job > i').removeClass().addClass('fa-regular fa-square');
 			}
 		} );
 	},
@@ -796,8 +784,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		
 		html += '<div class="subtitle" style="margin-top:7px; margin-bottom:13px;">';
 			html += 'Live Job Progress';
-			html += '<div class="subtitle_widget" style="margin-left:2px;"><span class="link abort" onMouseUp="$P().abort_job()"><i class="fa fa-ban">&nbsp;</i><b>Abort Job</b></span></div>';
-			html += '<div class="subtitle_widget"><span id="s_watch_job" class="link" onMouseUp="$P().toggle_watch()" style="' + (watch_enabled ? 'color:#3f7ed5;' : 'color:#777;') + '"><i class="fa ' + (watch_enabled ? 'fa-check-square-o' : 'fa-square-o') + '">&nbsp;</i><b>Watch Job</b></span></div>';
+			html += '<div class="subtitle_widget" style="margin-left:2px;"><span class="link abort" onMouseUp="$P().abort_job()"><i class="fa-solid fa-ban">&nbsp;</i><b>Abort Job</b></span></div>';
+			html += '<div class="subtitle_widget"><span id="s_watch_job" class="link" onMouseUp="$P().toggle_watch()" style="' + (watch_enabled ? 'color:#3f7ed5;' : 'color:#777;') + '"><i class="fa-regular ' + (watch_enabled ? 'fa-square-check' : 'fa-square') + '">&nbsp;</i><b>Watch Job</b></span></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -941,15 +929,11 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			options: {
 				events: [],
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: false,
-					position: 'right',
-				},
-				title: {
-					display: false,
-					text: ''
+				plugins: {
+					legend: {
+						display: false
+					}
 				},
 				animation: {
 					animateScale: true,
@@ -990,15 +974,11 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			options: {
 				events: [],
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: false,
-					position: 'right',
-				},
-				title: {
-					display: false,
-					text: ''
+				plugins: {
+					legend: {
+						display: false
+					}
 				},
 				animation: {
 					animateScale: true,
@@ -1039,15 +1019,11 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			options: {
 				events: [],
 				responsive: true,
-				responsiveAnimationDuration: 0,
 				maintainAspectRatio: false,
-				legend: {
-					display: false,
-					position: 'right',
-				},
-				title: {
-					display: false,
-					text: ''
+				plugins: {
+					legend: {
+						display: false
+					}
 				},
 				animation: {
 					animateScale: true,
@@ -1292,10 +1268,10 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		this.live_log_api_url = remote_api_url;
 		
 		$('#d_live_job_view_link').html( 
-			'<a href="javascript:$P().open_log(true, false)"><i class="fa fa-external-link">&nbsp;</i><b>View Full Log</b></a>' 
+			'<a href="javascript:$P().open_log(true, false)"><i class="fa-solid fa-up-right-from-square">&nbsp;</i><b>View Full Log</b></a>' 
 		);
 		$('#d_live_job_download_link').html( 
-			'<a href="javascript:$P().open_log(true, true)"><i class="fa fa-download">&nbsp;</i><b>Download Log</b></a>' 
+			'<a href="javascript:$P().open_log(true, true)"><i class="fa-solid fa-download">&nbsp;</i><b>Download Log</b></a>' 
 		);
 	},
 	

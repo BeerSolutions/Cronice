@@ -3,18 +3,18 @@
 Class.add( Page.Admin, {
 	
 	activity_types: {
-		'^cat': '<i class="fa fa-folder-open-o">&nbsp;</i>Category',
+		'^cat': '<i class="fa-regular fa-folder-open">&nbsp;</i>Category',
 		'^group': '<i class="mdi mdi-server-network">&nbsp;</i>Group',
-		'^plugin': '<i class="fa fa-plug">&nbsp;</i>Plugin',
-		// '^apikey': '<i class="fa fa-key">&nbsp;</i>API Key',	
+		'^plugin': '<i class="fa-solid fa-plug">&nbsp;</i>Plugin',
+		// '^apikey': '<i class="fa-solid fa-key">&nbsp;</i>API Key',	
 		'^apikey': '<i class="mdi mdi-key-variant">&nbsp;</i>API Key',	
-		'^event': '<i class="fa fa-clock-o">&nbsp;</i>Event',
-		'^user': '<i class="fa fa-user">&nbsp;&nbsp;</i>User',
+		'^event': '<i class="fa-regular fa-clock">&nbsp;</i>Event',
+		'^user': '<i class="fa-solid fa-user">&nbsp;&nbsp;</i>User',
 		'server': '<i class="mdi mdi-desktop-tower mdi-lg">&nbsp;</i>Server',
-		'^job': '<i class="fa fa-pie-chart">&nbsp;</i>Job',
+		'^job': '<i class="fa-solid fa-chart-pie">&nbsp;</i>Job',
 		'^state': '<i class="mdi mdi-calendar-clock">&nbsp;</i>Scheduler', // mdi-lg
-		'^error': '<i class="fa fa-exclamation-triangle">&nbsp;</i>Error',
-		'^warning': '<i class="fa fa-exclamation-circle">&nbsp;</i>Warning'
+		'^error': '<i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error',
+		'^warning': '<i class="fa-solid fa-circle-exclamation">&nbsp;</i>Warning'
 	},
 	
 	gosub_activity: function(args) {

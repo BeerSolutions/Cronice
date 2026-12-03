@@ -60,15 +60,15 @@ Class.subclass( Page, "Page.Base", {
 		// Job labels originate in plugin output, so always encode them before
 		// composing HTML for the Home and History pages.
 		if (job.label) nice_id = encode_entities(job.label) + ' (' + job.id + ')';
-		return '<div style="white-space:nowrap;"><i class="fa fa-pie-chart">&nbsp;</i>' + nice_id + '</div>';
+		return '<div style="white-space:nowrap;"><i class="fa-solid fa-chart-pie">&nbsp;</i>' + nice_id + '</div>';
 	},
 	
 	getNiceEvent: function(title, width) {
 		if (!width) width = 500;
 		if (!title) return '(None)';
-		var icon_class = 'fa fa-clock-o';
+		var icon_class = 'fa-regular fa-clock';
 		if (typeof(title) == 'object') {
-			if (title.chain || title.chain_error) icon_class = 'fa fa-link';
+			if (title.chain || title.chain_error) icon_class = 'fa-solid fa-link';
 			title = title.title;
 		}
 		return '<div class="ellip" style="max-width:'+width+'px;"><i class="' + icon_class + '">&nbsp;</i>' + title + '</div>';
@@ -79,7 +79,7 @@ Class.subclass( Page, "Page.Base", {
 		if (!cat) return '(None)';
 		var title = cat.title;
 		if (!cat.enabled) title += ' (Disabled)';
-		return '<div class="ellip" style="max-width:'+width+'px;"><i class="fa fa-folder-open-o">&nbsp;</i>' + title + '</div>';
+		return '<div class="ellip" style="max-width:'+width+'px;"><i class="fa-regular fa-folder-open">&nbsp;</i>' + title + '</div>';
 	},
 	
 	getNiceGroup: function(group, target, width) {
@@ -87,7 +87,7 @@ Class.subclass( Page, "Page.Base", {
 		if (!group && !target) return '(None)';
 		if (group) {
 			var title = group.title;
-			if (group.multiplex) title += '&nbsp;(<i class="fa fa-bolt" title="Multiplexed"></i>)';
+			if (group.multiplex) title += '&nbsp;(<i class="fa-solid fa-bolt" title="Multiplexed"></i>)';
 			return '<div class="ellip" style="max-width:'+width+'px;"><i class="mdi mdi-server-network">&nbsp;</i>' + title + '</div>';
 		}
 		else {
@@ -100,7 +100,7 @@ Class.subclass( Page, "Page.Base", {
 		if (!plugin) return '(None)';
 		var title = plugin.title;
 		if (!plugin.enabled) title += ' (Disabled)';
-		return '<div class="ellip" style="max-width:'+width+'px;"><i class="fa fa-plug">&nbsp;</i>' + title + '</div>';
+		return '<div class="ellip" style="max-width:'+width+'px;"><i class="fa-solid fa-plug">&nbsp;</i>' + title + '</div>';
 	},
 	
 	getNiceAPIKey: function(item, link, width) {
@@ -132,7 +132,7 @@ Class.subclass( Page, "Page.Base", {
 		var html = '<div class="ellip" style="max-width:'+width+'px;">';
 		if (link) html += '<a href="#Admin?sub=edit_user&username='+username+'">';
 		
-		html += '<i class="fa fa-user">&nbsp;&nbsp;</i>' + username;
+		html += '<i class="fa-solid fa-user">&nbsp;&nbsp;</i>' + username;
 		
 		if (link) html += '</a>';
 		html += '</div>';
@@ -163,21 +163,21 @@ Class.subclass( Page, "Page.Base", {
 		
 		if (username.match(/^[\w\-\.]+$/)) {
 			// check with server
-			// $elem.css('color','#444').html('<span class="fa fa-spinner fa-spin fa-lg">&nbsp;</span>');
+			// $elem.css('color','#444').html('<span class="fa-solid fa-spinner fa-spin fa-lg">&nbsp;</span>');
 			app.api.post('app/check_user_exists', { username: username }, function(resp) {
 				if (resp.user_exists) {
 					// username taken
-					$elem.css('color','red').html('<span class="fa fa-exclamation-triangle fa-lg">&nbsp;</span>Username Taken');
+					$elem.css('color','red').html('<span class="fa-solid fa-triangle-exclamation fa-lg">&nbsp;</span>Username Taken');
 				}
 				else {
 					// username is valid and available!
-					$elem.css('color','green').html('<span class="fa fa-check-circle fa-lg">&nbsp;</span>Available');
+					$elem.css('color','green').html('<span class="fa-solid fa-circle-check fa-lg">&nbsp;</span>Available');
 				}
 			} );
 		}
 		else if (username.length) {
 			// bad username
-			$elem.css('color','red').html('<span class="fa fa-exclamation-triangle fa-lg">&nbsp;</span>Bad Username');
+			$elem.css('color','red').html('<span class="fa-solid fa-triangle-exclamation fa-lg">&nbsp;</span>Bad Username');
 		}
 		else {
 			// empty
@@ -360,7 +360,7 @@ Class.subclass( Page, "Page.Base", {
 		html += '</td></tr>';
 		html += '</table></center>';
 		
-		app.confirm( '<i class="fa fa-calendar">&nbsp;</i>' + args.title, html, args.button, function(result) {
+		app.confirm( '<i class="fa-solid fa-calendar-days">&nbsp;</i>' + args.title, html, args.button, function(result) {
 			app.clearError();
 			
 			if (result) {

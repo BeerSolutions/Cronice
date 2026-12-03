@@ -43,7 +43,7 @@ Class.add( Page.Admin, {
 		html += '<div class="subtitle">';
 			html += 'User Accounts';
 			// html += '<div class="subtitle_widget"><span class="link" onMouseUp="$P().refresh_user_list()"><b>Refresh</b></span></div>';
-			html += '<div class="subtitle_widget"><i class="fa fa-search">&nbsp;</i><input type="text" id="fe_ul_search" size="15" placeholder="Find username..." style="border:0px;"/></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-magnifying-glass">&nbsp;</i><input type="text" id="fe_ul_search" size="15" placeholder="Find username..." style="border:0px;"/></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -57,8 +57,8 @@ Class.add( Page.Admin, {
 				'<div class="td_big">' + self.getNiceUsername(user, true, col_width) + '</div>',
 				'<div class="ellip" style="max-width:'+col_width+'px;">' + encode_entities(user.full_name) + '</div>',
 				'<div class="ellip" style="max-width:'+col_width+'px;"><a href="mailto:'+user.email+'">'+encode_entities(user.email)+'</a></div>',
-				user.active ? '<span class="color_label green"><i class="fa fa-check">&nbsp;</i>Active</span>' : '<span class="color_label red"><i class="fa fa-warning">&nbsp;</i>Suspended</span>',
-				user.privileges.admin ? '<span class="color_label purple"><i class="fa fa-lock">&nbsp;</i>Admin</span>' : '<span class="color_label gray">Standard</span>',
+				user.active ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Active</span>' : '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Suspended</span>',
+				user.privileges.admin ? '<span class="color_label purple"><i class="fa-solid fa-lock">&nbsp;</i>Admin</span>' : '<span class="color_label gray">Standard</span>',
 				'<span title="'+get_nice_date_time(user.created, true)+'">'+get_nice_date(user.created, true)+'</span>',
 				actions.join(' | ')
 			];
@@ -66,7 +66,7 @@ Class.add( Page.Admin, {
 		
 		html += '<div style="height:30px;"></div>';
 		html += '<center><table><tr>';
-			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_user(-1)"><i class="fa fa-user-plus">&nbsp;&nbsp;</i>Add User...</div></td>';
+			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_user(-1)"><i class="fa-solid fa-user-plus">&nbsp;&nbsp;</i>Add User...</div></td>';
 		html += '</tr></table></center>';
 		
 		html += '</div>'; // padding
@@ -158,7 +158,7 @@ Class.add( Page.Admin, {
 					html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().populate_random_user()">Randomize...</div></td>';
 					html += '<td width="50">&nbsp;</td>';
 				}
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_user()"><i class="fa fa-user-plus">&nbsp;&nbsp;</i>Create User</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_user()"><i class="fa-solid fa-user-plus">&nbsp;&nbsp;</i>Create User</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -288,7 +288,7 @@ Class.add( Page.Admin, {
 				html += '<td width="50">&nbsp;</td>';
 				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_account_dialog()">Delete Account...</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_user()"><i class="fa fa-floppy-o">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_user()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -457,7 +457,7 @@ Class.add( Page.Admin, {
 			priv_html += '<div class="priv_group_cat" style="margin-top:4px; margin-bottom:4px; margin-left:20px; '+(priv_visible ? '' : 'display:none;')+'">';
 			priv_html += '<input type="checkbox" id="fe_eu_priv_'+priv.id+'" value="1" ' + 
 				(has_priv ? 'checked="checked" ' : '') + '>';
-			priv_html += '<label for="fe_eu_priv_'+priv.id+'" style="font-weight:normal"><i class="fa fa-folder-open-o">&nbsp;</i>'+priv.title+'</label>';
+			priv_html += '<label for="fe_eu_priv_'+priv.id+'" style="font-weight:normal"><i class="fa-regular fa-folder-open">&nbsp;</i>'+priv.title+'</label>';
 			priv_html += '</div>';
 		}
 		
@@ -491,7 +491,7 @@ Class.add( Page.Admin, {
 			priv_html += '<div class="priv_group_grp" style="margin-top:4px; margin-bottom:4px; margin-left:20px; '+(priv_visible ? '' : 'display:none;')+'">';
 			priv_html += '<input type="checkbox" id="fe_eu_priv_'+priv.id+'" value="1" ' + 
 				(has_priv ? 'checked="checked" ' : '') + '>';
-			priv_html += '<label for="fe_eu_priv_'+priv.id+'" style="font-weight:normal"><i class="fa fa-folder-open-o">&nbsp;</i>'+priv.title+'</label>';
+			priv_html += '<label for="fe_eu_priv_'+priv.id+'" style="font-weight:normal"><i class="fa-regular fa-folder-open">&nbsp;</i>'+priv.title+'</label>';
 			priv_html += '</div>';
 		}
 		

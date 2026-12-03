@@ -55,7 +55,7 @@ Class.add( Page.Admin, {
 			return [
 				'<div class="td_big">' + self.getNiceAPIKey(item, true, col_width) + '</div>',
 				'<div style="">' + encode_entities(item.key) + '</div>',
-				item.active ? '<span class="color_label green"><i class="fa fa-check">&nbsp;</i>Active</span>' : '<span class="color_label red"><i class="fa fa-warning">&nbsp;</i>Suspended</span>',
+				item.active ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Active</span>' : '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Suspended</span>',
 				self.getNiceUsername(item.username, true, col_width),
 				'<span title="'+get_nice_date_time(item.created, true)+'">'+get_nice_date(item.created, true)+'</span>',
 				actions.join(' | ')
@@ -64,7 +64,7 @@ Class.add( Page.Admin, {
 		
 		html += '<div style="height:30px;"></div>';
 		html += '<center><table><tr>';
-			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_api_key(-1)"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Add API Key...</div></td>';
+			html += '<td><div class="button" style="width:130px;" onMouseUp="$P().edit_api_key(-1)"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Add API Key...</div></td>';
 		html += '</tr></table></center>';
 		
 		html += '</div>'; // padding
@@ -120,7 +120,7 @@ Class.add( Page.Admin, {
 				html += '<td><div class="button" style="width:120px; font-weight:normal;" onMouseUp="$P().cancel_api_key_edit()">Cancel</div></td>';
 				html += '<td width="50">&nbsp;</td>';
 				
-				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_api_key()"><i class="fa fa-plus-circle">&nbsp;&nbsp;</i>Create Key</div></td>';
+				html += '<td><div class="button" style="width:120px;" onMouseUp="$P().do_new_api_key()"><i class="fa-solid fa-circle-plus">&nbsp;&nbsp;</i>Create Key</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
@@ -211,7 +211,7 @@ Class.add( Page.Admin, {
 				html += '<td width="50">&nbsp;</td>';
 				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_api_key_dialog()">Delete Key...</div></td>';
 				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_api_key()"><i class="fa fa-floppy-o">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_api_key()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
