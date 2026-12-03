@@ -53,6 +53,10 @@ Please review existing events and scripts that restricted accounts could previou
 
 There is no UI or API operation to re-enable chaining on a flagged event. If chaining is needed again, an administrator or unrestricted account must review the event and its plugin parameters, then create a new event with a new ID. Review incoming chain references and integrations when replacing an event. Keep events that need chaining under unrestricted-account management, since any later successful restricted-account edit permanently disables their outgoing chains.
 
+## Workload identity tokens
+
+Events can give their jobs short-lived OIDC tokens for cloud access (see [Workload Identity](WorkloadIdentity.md)).  Only administrators can set an event's identity, or change the Plugin, Plugin parameters or target of an event that has one, because those decide what runs with the cloud access.  Non-administrators who run such an event cannot override its parameters or target, chain reactions into it ignore `chain_params`, runs queued before the identity was added use the saved Plugin, parameters and target, and jobs launched before it cannot change them through `update_event`.  Tokens are written to files readable only by the job's user, are never logged or stored with the job, and are deleted when the job ends.  The private signing keys are stored in storage under `global/identity_keys`, so every server in the cluster can read them, and tokens travel between servers over plain HTTP unless `https` and `https_force` are enabled.  See [Security Notes and Limitations](WorkloadIdentity.md#security-notes-and-limitations).
+
 ## Coordinated vulnerability disclosure
 
 Cronicle follows the [coordinated vulnerability disclosure](https://en.wikipedia.org/wiki/Coordinated_vulnerability_disclosure) model when dealing with security vulnerabilities. This was previously known as responsible disclosure. We strongly urge anyone reporting vulnerabilities to Cronicle or any other project to follow this model as it is considered as a best practice by many in the security industry.

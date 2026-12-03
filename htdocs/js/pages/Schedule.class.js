@@ -661,6 +661,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		delete event.modified;
 		delete event.username;
 		
+		// only administrators may give the copy an identity
+		if (!app.isAdmin()) delete event.identity;
+		
 		event.title = "Copy of " + event.title;
 		
 		this.event_copy = event;
@@ -1021,6 +1024,10 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}
 		html += get_form_table_spacer();
 		
+		// workload identity
+		html += this.get_identity_edit_html();
+		html += get_form_table_spacer();
+		
 		// notification
 		var notif_expanded = !!(event.notify_success || event.notify_fail || event.web_hook);
 		html += get_form_table_row( 'Notification', 
@@ -1087,6 +1094,108 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}, 1 );
 		
 		return html;
+	},
+	
+	get_identity_edit_html: function() {
+		// workload identity editor: provider, audience and provider settings
+		var event = this.event;
+		var identity = event.identity || null;
+		var provider = identity ? (identity.provider || 'raw') : 'none';
+		var disabled = app.isAdmin() ? '' : ' disabled="disabled"';
+		var value = function(key) { return escape_text_field_value( (identity && identity[key]) ? identity[key] : '' ); };
+		// GCP takes a provider resource name as its audience, so it has its own field
+		var gcp_audience = (provider == 'gcp') ? value('audience') : '';
+		var audience = (provider != 'gcp') ? value('audience') : '';
+		var field = function(providers, label, input) {
+			return '<div class="identity_field" data-providers="' + providers + '"' + ((providers.split(',').indexOf(provider) > -1) ? '' : ' style="display:none"') + '>' + 
+				'<div class="plugin_params_label">' + label + '</div>' + 
+				'<div class="plugin_params_content">' + input + '</div>' + 
+			'</div>';
+		};
+		var text = function(id, size, placeholder, text_value) {
+			return '<input type="text" id="fe_ee_identity_' + id + '" size="' + size + '" value="' + text_value + '" placeholder="' + placeholder + '" spellcheck="false"' + disabled + '/>';
+		};
+		
+		var expanded = !!identity;
+		var html = get_form_table_row( 'Identity', 
+			'<div style="font-size:13px;'+(expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Workload Identity</span></div>' + 
+			'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Workload Identity</legend>' + 
+				'<div class="plugin_params_label">Token Provider:</div>' + 
+				'<div class="plugin_params_content"><select id="fe_ee_identity_provider" onChange="$P().change_identity_provider()"' + disabled + '>' + render_menu_options([
+					['none', '(None)'], ['raw', 'Raw OIDC Token'], ['gcp', 'Google Cloud'], ['aws', 'AWS'], ['azure', 'Azure']
+				], provider, false) + '</select></div>' + 
+				
+				field( 'gcp', 'Workload Identity Provider:', text('gcp_audience', 90, '//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/my-pool/providers/my-provider', gcp_audience) ) + 
+				field( 'gcp', 'Service Account (optional):', text('service_account', 50, 'my-service-account@my-project.iam.gserviceaccount.com', value('service_account')) ) + 
+				field( 'gcp', 'Access Token Lifetime (optional):', text('token_lifetime', 8, '3600', value('token_lifetime')) + ' seconds' ) + 
+				field( 'aws', 'Role ARN:', text('role_arn', 50, 'arn:aws:iam::123456789012:role/my-role', value('role_arn')) ) + 
+				field( 'azure', 'Client ID:', text('client_id', 40, '00000000-0000-0000-0000-000000000000', value('client_id')) ) + 
+				field( 'azure', 'Tenant ID:', text('tenant_id', 40, '00000000-0000-0000-0000-000000000000', value('tenant_id')) ) + 
+				field( 'raw,aws,azure', 'Audience:', text('audience', 50, 'Default for AWS and Azure', audience) ) + 
+				(app.isAdmin() ? '' : '<div class="caption" style="margin-bottom:10px;">Only administrators can change the workload identity.</div>') + 
+			'</fieldset>'
+		);
+		html += get_form_table_caption( 
+			"Optionally give each job a short-lived OIDC token for Workload Identity Federation. " + 
+			"The token subject is <b>event:" + encode_entities(event.id || 'EVENT_ID') + "</b>. " + 
+			"Only administrators can change the identity, or the plugin, parameters and target of an event that has one."
+		);
+		return html;
+	},
+	
+	change_identity_provider: function() {
+		// show only the fields used by the selected provider
+		var provider = $('#fe_ee_identity_provider').val();
+		$('div.identity_field').each( function() {
+			$(this).toggle( $(this).attr('data-providers').split(',').indexOf(provider) > -1 );
+		} );
+	},
+	
+	get_identity_form_json: function(event, quiet) {
+		// read the identity editor into event.identity, return false on error
+		if (!app.isAdmin()) return true; // non-admins cannot change the saved identity
+		
+		var provider = $('#fe_ee_identity_provider').val();
+		if (provider == 'none') {
+			event.identity = false;
+			return true;
+		}
+		
+		var identity = { provider: (provider == 'raw') ? '' : provider };
+		var get = function(key) { return trim( $('#fe_ee_identity_' + key).val() ); };
+		var required = function(key, id, msg) {
+			identity[key] = get(id);
+			return identity[key] ? true : (quiet ? false : app.badField('fe_ee_identity_' + id, msg));
+		};
+		
+		switch (provider) {
+			case 'raw':
+				if (!required('audience', 'audience', "Please enter an audience for the identity token.")) return false;
+			break;
+			
+			case 'gcp':
+				if (!required('audience', 'gcp_audience', "Please enter the Workload Identity Provider resource name.")) return false;
+				identity.service_account = get('service_account');
+				if (get('token_lifetime')) {
+					identity.token_lifetime = parseInt( get('token_lifetime') );
+					if (isNaN(identity.token_lifetime)) return quiet ? false : app.badField('fe_ee_identity_token_lifetime', "Please enter the access token lifetime in seconds.");
+				}
+			break;
+			
+			case 'aws':
+				if (!required('role_arn', 'role_arn', "Please enter the ARN of the role to assume.")) return false;
+				identity.audience = get('audience');
+			break;
+			
+			case 'azure':
+				if (!required('client_id', 'client_id', "Please enter the client ID of the application or managed identity.")) return false;
+				if (!required('tenant_id', 'tenant_id', "Please enter the tenant ID.")) return false;
+				identity.audience = get('audience');
+			break;
+		}
+		
+		event.identity = identity;
+		return true;
 	},
 	
 	set_event_target: function(target) {
@@ -1827,6 +1936,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			event['reset_cursor'] = normalize_time( new_cursor, { sec: 0 } );
 		}
 		else delete event['reset_cursor'];
+		
+		// workload identity
+		if (!this.get_identity_form_json(event, quiet)) return false;
 		
 		// notification
 		event.notify_success = $('#fe_ee_notify_success').val();

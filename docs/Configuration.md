@@ -46,6 +46,7 @@
 		+ [remote_server_port](#remote_server_port)
 		+ [max_jobs](#max_jobs)
 		+ [max_emails_per_day](#max_emails_per_day)
+		+ [identity_issuer](#identity_issuer)
 	* [Storage Configuration](#storage-configuration)
 		+ [Filesystem](#filesystem)
 		+ [Couchbase](#couchbase)
@@ -407,6 +408,14 @@ Set this property to `true` to allow job scripts to update their respective even
 ```
 
 (Added in Cronicle v0.9.111)
+
+### identity_issuer
+
+The issuer (`iss` claim) of the [Workload Identity](WorkloadIdentity.md) tokens that Cronicle gives to jobs, and the base of its OIDC discovery endpoints.  It defaults to [base_app_url](#base_app_url).  It must match the issuer configured at your cloud provider exactly, and providers require an `https://` URL.  Example:
+
+```js
+"identity_issuer": "https://cronicle.example.com"
+```
 
 ## Storage Configuration
 

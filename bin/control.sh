@@ -126,6 +126,10 @@ do
 		node $HOMEDIR/bin/storage-cli.js "$@"
 		exit
 	;;
+	jwks)
+		node $HOMEDIR/bin/storage-cli.js jwks
+		exit
+	;;
 	import)
 		if [ $RUNNING -eq 1 ]; then
 			$0 stop
@@ -147,7 +151,7 @@ do
 		exit
 	;;
 	*)
-	echo "usage: $0 (start|stop|cycle|status|setup|maint|admin|export|import|upgrade|help)"
+	echo "usage: $0 (start|stop|cycle|status|setup|maint|admin|export|import|jwks|upgrade|help)"
 	cat <<EOF
 
 start      - Starts $NAME.
@@ -159,6 +163,7 @@ maint      - Runs daily maintenance routine.
 admin      - Creates new emergency admin account (specify user / pass).
 export     - Exports data to specified file.
 import     - Imports data from specified file.
+jwks       - Prints the public workload identity keys (JWKS).
 upgrade    - Upgrades $NAME to the latest stable (or specify version).
 migrate    - Migrate storage data to another location.
 version    - Outputs the current $NAME package version.

@@ -67,7 +67,7 @@ if (config.uid && (process.getuid() != 0)) {
 }
 
 // make sure cronicle isn't running (except for read-only commands)
-if (!cmd.toString().match(/^(export|get|fetch|view|cat|list_get|list_info)$/)) {
+if (!cmd.toString().match(/^(export|get|fetch|view|cat|list_get|list_info|jwks)$/)) {
 	var is_running = false;
 	var pid_file = config.log_dir + '/cronicled.pid';
 	try {
@@ -250,6 +250,21 @@ var storage = new StandaloneStorage(config.Storage, function(err) {
 				if (storage.isBinaryKey(key)) print( data.toString() + "\n" );
 				else print( ((typeof(data) == 'object') ? JSON.stringify(data, null, "\t") : data) + "\n" );
 				print("\n");
+				
+				storage.shutdown( function() { process.exit(0); } );
+			} );
+		break;
+		
+		case 'jwks':
+			// print the public workload identity keys, for upload to a cloud provider
+			// Usage: ./storage-cli.js jwks > jwks.json
+			storage.get( 'global/identity_keys', function(err, set) {
+				if (err) {
+					print( "ERROR: No workload identity keys found.  Start Cronicle once to create them.\n" );
+					process.exit(1);
+				}
+				var IdentityToken = require('../lib/identity-token.js');
+				print( JSON.stringify( IdentityToken.getPublicJWKS(set, Tools.timeNow(true)), null, "\t" ) + "\n" );
 				
 				storage.shutdown( function() { process.exit(0); } );
 			} );

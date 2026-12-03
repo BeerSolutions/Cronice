@@ -25,6 +25,8 @@
 		+ [abort_job](#abort_job)
 		+ [get_master_state](#get_master_state)
 		+ [update_master_state](#update_master_state)
+		+ [get_identity_keys](#get_identity_keys)
+		+ [rotate_identity_keys](#rotate_identity_keys)
 	* [Event Data Format](#event-data-format)
 		+ [Event Timing Object](#event-timing-object)
 
@@ -884,6 +886,40 @@ Example response:
 
 See the [Standard Response Format](APIReference.md#standard-response-format) for details.
 
+### get_identity_keys
+
+```
+/api/app/get_identity_keys/v1
+```
+
+This fetches the [Workload Identity](WorkloadIdentity.md) issuer and public signing keys, for registering Cronicle as an OIDC identity provider.  It requires an administrator account or an API Key with the `admin` privilege.  The API accepts no parameters.  Example response:
+
+```js
+{
+	"code": 0,
+	"issuer": "https://cronicle.example.com",
+	"jwks": {
+		"keys": [
+			{ "kty": "RSA", "use": "sig", "alg": "RS256", "kid": "3kq1Zx0wP9yH2cR7tL5vB8nM4dF6gJ1sA0eU7iO3qWk", "n": "lQxaVp...", "e": "AQAB" },
+			{ "kty": "RSA", "use": "sig", "alg": "RS256", "kid": "Vd0mXnZ1f1k2yQyq9b3x8dJmQ4cF6jvJw2X7mP3sK0E", "n": "x9Wm3T...", "e": "AQAB" }
+		]
+	},
+	"keys": [
+		{ "kid": "3kq1Zx0wP9yH2cR7tL5vB8nM4dF6gJ1sA0eU7iO3qWk", "status": "current", "created": 1796320570 },
+		{ "kid": "Vd0mXnZ1f1k2yQyq9b3x8dJmQ4cF6jvJw2X7mP3sK0E", "status": "next", "created": 1796320570 }
+	]
+}
+```
+
+In addition to the [Standard Response Format](APIReference.md#standard-response-format), the response contains the `issuer`, the `jwks` object to upload to a provider (for example with `gcloud iam workload-identity-pools providers create-oidc --jwk-json-path`), and `keys`, the status of each key (`current`, `next` or `retired`) without key material.  The same JWKS is also served without authentication at `/.well-known/jwks.json`.
+
+### rotate_identity_keys
+
+```
+/api/app/rotate_identity_keys/v1
+```
+
+This rotates the [Workload Identity](WorkloadIdentity.md#rotating-keys) signing keys: the next key starts signing tokens, the current key is retired, and a new next key is created.  It requires an administrator account or an API Key with the `admin` privilege.  Send it as an HTTP POST.  The API accepts no parameters, and the response has the same format as [get_identity_keys](#get_identity_keys).  If you upload the JWKS to a provider, upload it again after every rotation.
 ## Event Data Format
 
 Here are descriptions of all the properties in the event object, which is common in many API calls:
@@ -904,6 +940,7 @@ Here are descriptions of all the properties in the event object, which is common
 | `detached` | Boolean | Specifies whether [Detached Mode](WebUI.md#detached-mode) is enabled or not. |
 | `enabled` | Boolean | Specifies whether the event is enabled (active in the scheduler) or not. |
 | `id` | String | A unique ID assigned to the event when it was first created. |
+| `identity` | Object | Optional [Workload Identity](WorkloadIdentity.md) settings: each job gets a short-lived OIDC token for cloud access.  Only administrators can change it.  See [Identity Properties](WorkloadIdentity.md#identity-properties). |
 | `log_max_size` | Number | Limit the job log file size to the specified amount, in bytes.  See [Event Resource Limits](WebUI.md#event-resource-limits). |
 | `max_children` | Number | The total amount of concurrent jobs allowed to run. See [Event Concurrency](WebUI.md#event-concurrency). |
 | `memory_limit` | Number | Limit the memory usage to the specified amount, in bytes. See [Event Resource Limits](WebUI.md#event-resource-limits). |
