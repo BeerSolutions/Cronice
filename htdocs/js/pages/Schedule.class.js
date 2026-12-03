@@ -702,6 +702,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			delete updates.plugin;
 			delete updates.params;
 			delete updates.target;
+			delete updates.release;
 		}
 		
 		app.showProgress( 1.0, "Saving event..." );
@@ -1099,6 +1100,35 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		);
 		html += get_form_table_spacer();
 		
+		// release source (only when the server has release sources enabled)
+		if (app.config.releases) {
+			var release = event.release || {};
+			var release_expanded = !!event.release;
+			html += get_form_table_row( 'Release', 
+				'<div style="font-size:13px;'+(release_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Release Source</span></div>' + 
+				'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(release_expanded ? '' : 'display:none;')+'"'+disabled+'><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Release Source</legend>' + 
+					'<div class="plugin_params_label">GitHub Repository:</div>' + 
+					'<div class="plugin_params_content"><input type="text" id="fe_ee_release_repo" size="40" value="'+escape_text_field_value(release.repo)+'" placeholder="owner/name" spellcheck="false"/></div>' + 
+					
+					'<div class="plugin_params_label">Asset Pattern:</div>' + 
+					'<div class="plugin_params_content"><input type="text" id="fe_ee_release_asset" size="40" value="'+escape_text_field_value(release.asset)+'" placeholder="my-app-{version}.tar.gz" spellcheck="false"/></div>' + 
+					
+					'<div class="plugin_params_label">Directory Name:</div>' + 
+					'<div class="plugin_params_content"><input type="text" id="fe_ee_release_slug" size="20" value="'+escape_text_field_value(release.slug)+'" placeholder="my-app" spellcheck="false"/></div>' + 
+					
+					(event.id && event.release ? ('<div class="plugin_params_label">Last Check:</div>' + 
+					'<div class="plugin_params_content" id="d_ee_release_status" style="font-size:13px;">Loading...</div>') : '') + 
+				'</fieldset>'
+			);
+			html += get_form_table_caption( locked ? 
+				"Only administrators can change the release source of an event with a workload identity." : 
+				"Optionally keep the newest GitHub release of a repository unpacked on the primary server.  Jobs receive the release directory in the CRONICLE_RELEASE_DIR environment variable."
+			);
+			html += get_form_table_spacer();
+			
+			if (event.id && event.release) setTimeout( function() { $P().refresh_release_status(); }, 1 );
+		}
+		
 		// notes
 		html += get_form_table_row( 'Notes', '<textarea id="fe_ee_notes" style="width:600px; height:80px; resize:vertical;">'+escape_text_field_value(event.notes)+'</textarea>' );
 		html += get_form_table_caption( "Optionally enter notes for the event, which will be included in all e-mail notifications." );
@@ -1112,8 +1142,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 	},
 	
 	is_identity_locked: function() {
-		// Only administrators can change the plugin, params or target of an event
-		// with an identity, so the editor shows them read-only and never saves them.
+		// Only administrators can change the plugin, params, target or release source of
+		// an event with an identity, so the editor shows them read-only and never saves them.
 		return !app.isAdmin() && !!this.event.identity;
 	},
 	
@@ -1159,7 +1189,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		html += get_form_table_caption( 
 			"Optionally give each job a short-lived OIDC token for Workload Identity Federation. " + 
 			"The token subject is <b>event:" + encode_entities(event.id || 'EVENT_ID') + "</b>. " + 
-			"Only administrators can change the identity, or the plugin, parameters and target of an event that has one."
+			"Only administrators can change the identity, or the plugin, parameters, target and release source of an event that has one."
 		);
 		return html;
 	},
@@ -1217,6 +1247,30 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		event.identity = identity;
 		return true;
+	},
+	
+	refresh_release_status: function() {
+		// show the outcome of the last release check of this event
+		var event = this.event;
+		app.api.post( 'app/get_release_status', { id: event.id }, function(resp) {
+			var status = resp.status || {};
+			var html = '';
+			if (status.version) {
+				html += '<b>' + encode_entities(status.version) + '</b>';
+				if (status.tag) html += ' (' + encode_entities(status.tag) + ')';
+				if ('verified' in status) {
+					html += status.verified ? 
+						' <span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>SHA-256 verified</span>' : 
+						' <span class="color_label gray">No .sha256</span>';
+				}
+			}
+			else html += '<i>No version installed yet</i>';
+			if (status.checked) html += '<div class="caption">Checked ' + get_nice_date_time( status.checked, true ) + '</div>';
+			if (status.error) html += '<div style="margin-top:4px;"><span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Error</span> ' + encode_entities(status.error) + '</div>';
+			$('#d_ee_release_status').html( html );
+		}, function(resp) {
+			$('#d_ee_release_status').html( '<i>Status not available: ' + encode_entities(resp.description || '') + '</i>' );
+		} );
 	},
 	
 	set_event_target: function(target) {
@@ -2005,6 +2059,20 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}
 		else {
 			event.log_max_size = 0;
+		}
+		
+		// release source
+		if (app.config.releases) {
+			var release_repo = trim( $('#fe_ee_release_repo').val() );
+			var release_asset = trim( $('#fe_ee_release_asset').val() );
+			var release_slug = trim( $('#fe_ee_release_slug').val() );
+			if (release_repo || release_asset || release_slug) {
+				if (!release_repo.match(/^[\w\-\.]+\/[\w\-\.]+$/)) return quiet ? false : app.badField('fe_ee_release_repo', "Please enter the GitHub repository as owner/name.");
+				if (!release_asset.match(/\.(tar\.gz|tgz)$/)) return quiet ? false : app.badField('fe_ee_release_asset', "Please enter a .tar.gz asset name pattern, such as my-app-{version}.tar.gz.");
+				if (!release_slug.match(/^[a-z0-9][a-z0-9_\-\.]*$/)) return quiet ? false : app.badField('fe_ee_release_slug', "Please enter a directory name for the release (lowercase letters, digits, dots, dashes and underscores, starting with a letter or digit).");
+				event.release = { provider: 'github', repo: release_repo, asset: release_asset, slug: release_slug };
+			}
+			else if (event.release) event.release = '';
 		}
 		
 		// notes
