@@ -282,7 +282,7 @@ Class.add( Page.Admin, {
 			get_form_table_row('Server Class:', '<select id="fe_eg_master">' + render_menu_options([ [1,'Primary Eligible'], [0,'Worker Only'] ], group.master, false) + '</select>') + 
 			get_form_table_caption("Select whether servers in the group are eligible to become the primary server, or run as workers only.") + 
 			get_form_table_spacer() +
-			get_form_table_row('Maximum Jobs:', '<input type="number" id="fe_eg_max_jobs" min="0" value="'+(group.max_jobs || 0)+'" />') +
+			get_form_table_row('Maximum Jobs:', '<input type="number" id="fe_eg_max_jobs" min="0" value="'+(parseInt(group.max_jobs, 10) || 0)+'" />') +
 			get_form_table_caption("Enter a maximum number of jobs per server for this group, 0 for unlimited.") +
 		'</table>';
 		
