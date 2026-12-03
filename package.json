@@ -37,7 +37,7 @@
 		"ws": "8.23.1"
 	},
 	"dependencies": {
-		"async": "2.6.4",
+		"async": "3.2.6",
 		"bcryptjs": "3.0.3",
 		"chart.js": "2.9.4",
 		"font-awesome": "4.7.0",
