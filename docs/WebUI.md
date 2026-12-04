@@ -254,7 +254,7 @@ It is much better to design your jobs to be interrupted, if at all possible.  No
 
 ##### Allow Queued Jobs
 
-By default, when jobs cannot run due to concurrency settings, or other issues like an unavailable target server, an error is generated.  That is, unless you enable the event queue.  With queuing enabled, jobs that can't run immediately are queued up, and executed on a first come, first serve basis, as quickly as conditions allow.
+By default, when jobs cannot run due to concurrency settings, or other issues like an unavailable target server, an error is generated.  That is, unless you enable the event queue.  With queuing enabled, jobs that can't run immediately are queued up, and executed on a first come, first serve basis, as quickly as conditions allow.  A job that cannot run because of its own values, such as a Plugin parameter that is an object or array, is never queued: it fails with an error right away, and such a job found in the queue is removed from it, so the jobs behind it still run.
 
 When the queue is enabled on an event, a new "Queue Limit" section will appear in the form, allowing you to set the maximum queue length per event.  If this limit is reached, no additional jobs can be queued, and an error will be generated.
 
