@@ -56,7 +56,12 @@ cstream.recordRegExp = /^\s*\{.+\}\s*$/;
 cstream.on('json', function(data) {
 	// received JSON data from child
 	// store in object and send to Cronicle on exit
-	for (var key in data) updates[key] = data[key];
+	for (var key in data) {
+		// 'when' schedules a queue file for later (see lib/queue.js), which only Cronicle
+		// decides: a plugin could delay the end of its job forever, or have it refused
+		if (key == 'when') continue;
+		updates[key] = data[key];
+	}
 } );
 
 cstream.on('text', function(line) {
