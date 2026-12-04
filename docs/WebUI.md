@@ -250,6 +250,8 @@ When Uninterruptible (Detached) mode is enabled on an event, jobs are spawned as
 
 Please use this mode with caution, and only when truly needed, as there are downsides.  First of all, since the process runs detached and standalone, there are no real-time updates.  Meaning, the progress bar and time remaining displays are delayed by up to a minute.  Also, when your job completes, there is a delay of up to a minute before Cronicle realizes and marks the job as complete.
 
+Detached jobs are resumed after a restart of the Cronicle daemon only on Linux, where Cronicle can check in `/proc` that their process is still the one it started (see [Job State Files](Configuration.md#job-state-files)).  On other systems they finish as interrupted when the daemon restarts, while their process runs on unmonitored.
+
 It is much better to design your jobs to be interrupted, if at all possible.  Note that Cronicle will re-run interrupted jobs if they have [Run All Mode](WebUI.md#run-all-mode) set.  So Detached Mode should only be needed in very special circumstances.
 
 ##### Allow Queued Jobs

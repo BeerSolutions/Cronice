@@ -140,6 +140,18 @@ The install script will automatically set to this to a random string for you, bu
 
 The directory where logs will be written, before they are archived.  This can be a partial path, relative to the Cronicle base directory (`/opt/cronicle`) or a full path to a custom location.  It defaults to `logs` (i.e. `/opt/cronicle/logs`).
 
+#### Job State Files
+
+The `jobs` subdirectory holds the log of each running job (`<job_id>.log`), and a state file (`<job_id>.json`) that the primary keeps for each of its jobs, and every server for its detached jobs (`<job_id>-detached.json`).  After a restart, Cronicle reads the state files back: it resumes the detached jobs that are still running, finishes the others as interrupted, and reruns those of [Run All Mode](WebUI.md#run-all-mode) events.  So the files decide what runs, and for which events the primary signs [workload identity](WorkloadIdentity.md) tokens:
+
+- Cronicle sets the `jobs` directory to mode `0755` at startup, owned by the daemon account.  Plugins do not create files there: they write to their log through the file Cronicle opens for them, or through the path in `JOB_LOG`.
+- Cronicle writes the state files with mode `0600`, and the logs with mode `0600`, owned by the user the job runs as, so other accounts can neither read the parameters of a job nor its output.
+- A state file is read back only if the daemon account (or root) owns it, no group or other account may write to it or to the directory, it is a regular file with a single link (not a symlink, FIFO or hard link), and it holds the job its name says.  Cronicle logs and deletes any other file.
+- A job read back from a state file gets its Plugin, Plugin parameters, target, release source and workload identity from its saved event, not from the file.  It keeps a workload identity only if the saved event still has the same one.  A rerun gets the saved Plugin parameters, like a run started by the scheduler.
+- A detached job is resumed only if the process under its saved PID is still its detached job runner: run by the daemon account, with `bin/run-detached.js` in its command line and, for jobs started by this version, the same start time.  Otherwise the job finishes as interrupted by the restart, and the process under that PID gets no signal.  Only Linux shows this in `/proc`, so on other systems (such as macOS) detached jobs are never resumed after a restart: they finish as interrupted, and their runners keep running without reporting back.
+
+Keep `log_dir` and its parent directories writable by trusted administrators only.  A user who can rename or replace the `jobs` directory can take files away from recovery or keep stale ones, and can read logs left there.
+
 ### log_filename
 
 The filename to use when writing logs.  You have three options here: a single combined log file for all logs, multiple log files for each component, or multiple log files for each category (debug, transaction, error).  See the [Logs](InnerWorkings.md#logs) section below for details.
