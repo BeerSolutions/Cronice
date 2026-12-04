@@ -339,7 +339,7 @@ This updates an existing event given its ID, replacing any properties you specif
 | `reset_cursor` | (Optional) Reset the event clock to the given Epoch timestamp (see [Event Time Machine](WebUI.md#event-time-machine)). |
 | `abort_jobs` | (Optional) If you are disabling the event by setting `enabled` to 0, you may also abort any running jobs if you want. |
 
-Include properties from the [Event Data Object](APIReference.md#event-data-format) to update (i.e. replace) their values. Anything omitted is preserved, except that a successful edit by a restricted account always sets `chain_disabled: true`. Client values cannot clear this permanent flag, even for administrators. Restricted callers and flagged events cannot receive nonempty `chain`, `chain_error`, or `chain_params` settings. Clearing these settings is allowed. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts).
+Include properties from the [Event Data Object](APIReference.md#event-data-format) to update (i.e. replace) their values. Anything omitted is preserved, except that a successful edit by a restricted account always sets `chain_disabled: true`. Client values cannot clear this permanent flag, even for administrators. Restricted callers and flagged events cannot receive nonempty `chain`, `chain_error`, or `chain_params` settings. Clearing these settings is allowed. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts). On an event with a [Workload Identity](WorkloadIdentity.md#who-can-change-it), only administrators can change `plugin`, `params`, `target` or `release`, or set `web_hook`, `notify_success`, `notify_fail`, `chain` or `chain_error` to a new value.
 
 Example request:
 
@@ -408,7 +408,7 @@ See the [Standard Response Format](APIReference.md#standard-response-format) for
 /api/app/delete_event/v1
 ```
 
-This deletes an existing event given its ID.  Note that the event must not have any active jobs still running (or else an error will be returned).  API Keys require the `delete_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
+This deletes an existing event given its ID.  Note that the event must not have any active jobs still running (or else an error will be returned).  Only administrators can delete an event with a [workload identity](WorkloadIdentity.md#who-can-change-it).  API Keys require the `delete_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -521,7 +521,7 @@ This immediately starts an on-demand job for an event, regardless of the schedul
 | `id` | The ID of the event you wish to run a job for. |
 | `title` | The exact title of the event you wish to run a job for (case-sensitive). |
 
-You can customize the job using these per-run overrides from the [Event Data Object](APIReference.md#event-data-format): `algo`, `cpu_limit`, `cpu_sustain`, `log_max_size`, `memory_limit`, `memory_sustain`, `notify_fail`, `notify_success`, `notes`, `params`, `retries`, `retry_delay`, `target`, `timeout`, `timezone`, and `web_hook`.  You can also pass `now` to override the job's event time (Unix epoch seconds), or `post_data` to provide custom job data.  Anything omitted is pulled from the saved event.  A `target` override must be accessible to the calling user or API Key.
+You can customize the job using these per-run overrides from the [Event Data Object](APIReference.md#event-data-format): `algo`, `cpu_limit`, `cpu_sustain`, `log_max_size`, `memory_limit`, `memory_sustain`, `notify_fail`, `notify_success`, `notes`, `params`, `retries`, `retry_delay`, `target`, `timeout`, `timezone`, and `web_hook`.  You can also pass `now` to override the job's event time (Unix epoch seconds), or `post_data` to provide custom job data.  Anything omitted is pulled from the saved event.  A `target` override must be accessible to the calling user or API Key.  For an event with a [Workload Identity](WorkloadIdentity.md#who-can-change-it), only administrators can override `params`, `target`, `web_hook`, `notify_success` and `notify_fail`: these overrides from other callers are ignored.
 
 Restricted callers cannot run events with saved success or failure chains. Otherwise their jobs receive `chain_disabled: true`, even with `job_read_only`, without modifying the saved event. Jobs also inherit a saved event's permanent flag. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts).
 
@@ -763,7 +763,7 @@ This updates a job that is already in progress.  Only certain job properties may
 
 Only the properties listed above may be submitted, apart from standard authentication credentials. Unsupported properties are rejected, including for administrators. The job ID only selects the job and cannot be changed. Internal state, file paths, execution settings, plugin parameters, `chain_params`, `chain_disabled`, and `update_event` cannot be supplied. To edit a saved event, please use [update_event](#update_event).
 
-Allowed properties use the same value validation as event updates. The same property restrictions apply to running, pending, and remote jobs.
+Allowed properties use the same value validation as event updates. The same property restrictions apply to running, pending, and remote jobs. Only administrators can set `web_hook`, `notify_success`, `notify_fail`, `chain` or `chain_error` of a job with a [Workload Identity](WorkloadIdentity.md#who-can-change-it) to a new value; `update_jobs` rejects such a change for every matching job before applying any updates.
 
 A successful update by a restricted caller permanently sets the job's `chain_disabled` flag. Restricted callers and flagged jobs cannot receive nonempty `chain` or `chain_error` settings. Neither an administrator nor a plugin can clear the flag. Empty chain values are allowed. The same policy applies to `update_jobs`, which validates every matching job before applying any updates. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts).
 
@@ -921,7 +921,7 @@ In addition to the [Standard Response Format](APIReference.md#standard-response-
 /api/app/rotate_identity_keys/v1
 ```
 
-This rotates the [Workload Identity](WorkloadIdentity.md#rotating-keys) signing keys: the next key starts signing tokens, the current key is retired, and a new next key is created.  It requires an administrator account or an API Key with the `admin` privilege.  Send it as an HTTP POST.  The API accepts no parameters, and the response has the same format as [get_identity_keys](#get_identity_keys).  If you upload the JWKS to a provider, upload it again after every rotation.
+This rotates the [Workload Identity](WorkloadIdentity.md#rotating-keys) signing keys: the next key starts signing tokens, the current key is retired, and a new next key is created.  It requires an administrator account or an API Key with the `admin` privilege.  Send it as an HTTP POST.  The API accepts no parameters, and the response has the same format as [get_identity_keys](#get_identity_keys).  If you upload the JWKS to a provider, upload it again after every rotation.  Rotation fails while it would have to remove a retired key that may still verify a valid token (see [Rotating Keys](WorkloadIdentity.md#rotating-keys)).
 
 ### get_release_status
 

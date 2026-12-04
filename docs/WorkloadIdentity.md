@@ -79,6 +79,17 @@ Rotate keys with the [rotate_identity_keys](APIReference.md#rotate_identity_keys
 
 With an uploaded JWKS (Google Cloud), upload the new JWKS after **every** rotation.  If you rotate twice without uploading, the provider does not know the signing key, and token exchanges fail until you upload it.
 
+A key retired less than an hour ago may still verify a valid token, so it is never removed from the set early.  When the set is full and its oldest retired key is that recent (more than six rotations within an hour), rotation fails with an error that says how long to wait.
+
+Rotation does not help when the private keys have leaked, as the leaked keys stay in the JWKS as retired keys for up to a day.  Replace the whole key set instead:
+
+1. Stop Cronicle on the primary server and on every [backup server](Setup.md#multi-server-cluster) that can become primary.  A server loads the keys into memory when it becomes primary, so a backup that takes over while you replace them keeps signing with the old keys until it is restarted.
+2. Delete the key set from storage: `/opt/cronicle/bin/storage-cli.js delete global/identity_keys`
+3. Start the primary.  It creates a new key set, with none of the old keys.  Then start the backup servers.
+4. Upload the new JWKS to every provider that has an uploaded copy (Google Cloud).  Providers that fetch the JWKS from the issuer stop trusting the old keys only once they fetch it again.
+
+Tokens signed with the old keys stop working at the provider as soon as it has the new JWKS.  Running jobs receive tokens signed with the new keys at their next refresh.
+
 ## Event Configuration
 
 An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.
@@ -112,12 +123,16 @@ Other properties are rejected.  In particular, the token subject cannot be set: 
 
 The identity gives cloud access to whatever the event runs.  Therefore:
 
-- Only administrators can add, change or remove an event's identity.
+- Only administrators can add, change or remove an event's identity, or delete an event that has one.
 - On an event with an identity, only administrators can change the Plugin, the Plugin parameters (such as the script), the target or the [release source](Releases.md#who-can-change-it).  Other users with the `edit_events` privilege can still edit everything else.
-- When a non-administrator runs such an event manually, per-run overrides of the Plugin parameters and the target are ignored.
+- The output of such a job may carry data obtained with the identity, so only administrators decide where it goes: the web hook, the e-mail notifications and the chain reactions (`web_hook`, `notify_success`, `notify_fail`, `chain`, `chain_error`), which pass the `chain_data` of the job to the next event.  Other users cannot set them to a new value on the event, in per-run overrides of [run_event](APIReference.md#run_event) (which are ignored), or on a running job with [update_job](APIReference.md#update_job) or [update_jobs](APIReference.md#update_jobs).  This includes the **Watch** setting of the Job Details page.  They can still clear them.
+- When a non-administrator runs such an event manually, per-run overrides of the Plugin parameters and the target are ignored as well.
 - When such an event runs as a [chain reaction](Plugins.md#chain-reaction-control), the `chain_params` of the source job are ignored, whoever edited the source event.
 - A run that was queued, or interrupted by a shutdown and rerun, before the event's identity was added or changed runs with the saved Plugin, Plugin parameters, target and release source, not with the ones it was queued with.  Runs queued under the same identity keep their per-run overrides, because these rules already applied to them.  A run that is starting while an administrator changes the identity keeps the identity its settings were checked against, so the change applies from the next run.
-- Jobs cannot change the identity through `update_event`, even with [allow_event_updates_from_jobs](Configuration.md#allow_event_updates_from_jobs).  A job launched under another identity than the event has when it finishes, or under none, cannot change the Plugin, Plugin parameters or target through `update_event` either, and an `update_event` saved with an event that has an identity never changes them.  No job can change the release source of an event.
+- Jobs cannot change the identity through `update_event`, even with [allow_event_updates_from_jobs](Configuration.md#allow_event_updates_from_jobs).  When they finish, they cannot change the Plugin, Plugin parameters, target, web hook, notifications or chain reactions of an event that has an identity either, through an `update_event` they print or one saved with the event.  This includes a job that ran with that identity, and a job that started before the event got it.  The other fields of the update are applied.  No job can change the release source of an event.
+- An update from a non-administrator is saved only if the event's identity is still the one the update was checked against, and a delete only if the event still has no identity.  If an administrator changes the identity at the same moment, the update or delete fails with an error, and can be repeated.
+
+A chain reaction starts whichever event has the target ID when the source job ends, and passes it the `chain_data` of the job.  On an event without an identity, users with the `edit_events` privilege can change the Plugin, Plugin parameters and target, and after an administrator deletes an event, users with the `create_events` privilege can create a new event with the same ID.  Therefore chain jobs with an identity only to events that have an identity too.  Moving an event with an identity to another category is not restricted either: when the event has no web hook or notifications of its own, its jobs use those of the category, which only administrators can set.
 
 Data still reaches such a job from users who are not administrators: `post_data` and the other per-run overrides of [run_event](APIReference.md#run_event) (unless the user has `job_read_only`), and the `chain_data` of a source job in a chain reaction.  This is input to the script, not code, but a script that runs with cloud access should validate it like any untrusted input.
 
@@ -217,6 +232,7 @@ Only the primary signs tokens.  If a remote server loses its connection to the p
 
 - When a job finishes, fails or is aborted, its server deletes the job's directory.  Retries reuse the files until the last attempt.
 - If the daemon crashes or is killed, the files stay until the next start, when the server deletes the files of all jobs that did not survive.  Detached jobs that are still running keep theirs, and receive new tokens again.  A left-behind token expires within an hour.
+- A job with an identity that is waiting to start (a multiplex stagger or a retry delay) when its server shuts down is dropped, and an error is logged.  Cronicle saves other waiting jobs to its queue directory at shutdown and starts them after the restart, but it does not accept a job with an identity from that directory: any process that can write there could otherwise ask the primary to sign a token for claims of its choice.
 - Tokens never appear in job logs, in the daemon logs, in the job records in storage, or in the job object sent to Plugins.  Only the path of the token file is passed to the job.
 
 ## Google Cloud
@@ -322,7 +338,8 @@ az ad app federated-credential create --id 00000000-0000-0000-0000-000000000000 
 
 ## Security Notes and Limitations
 
-- The private signing keys live in storage, next to user records and API keys.  Protect storage and its backups accordingly.  Anyone with the keys can sign tokens for any event.
+- The private signing keys live in storage, next to user records and API keys.  Protect storage and its backups accordingly.  Anyone with the keys can sign tokens for any event.  With the Filesystem engine (also as the `docEngine` of the Hybrid engine), Cronicle sets the key file to mode `0600` whenever it writes it, and whenever the primary loads it, for example at startup after a restore from a backup.  The engine writes every record to a temporary file in `<base_dir>/_temp` first, with the default mode, and then renames it into the directory of the record.  So Cronicle also sets `_temp` and the directory of the key file to mode `0700`.  The directory of the key file holds no other records (unless the engine uses `raw_file_paths`), and the rest of storage keeps its modes.  Tools that write storage, such as [storage-cli](CommandLine.md#data-import-and-export), must therefore run as the daemon's user or as root, which is the default.  The SQLite engine keeps all records, keys included, in a single database file with the default mode, and other engines keep them outside the server.  Restrict access to those by their own means, for example `chmod 600` on the SQLite file.
+- Jobs that run as the daemon's user, which is the default for Plugins, can read the key file whatever its mode.  Run events that you do not trust with every identity under another user.
 - Every server in the cluster can read the private signing keys, because every server has full access to the shared storage.  Taking over **any** server, including a worker that never runs a job with an identity, therefore gives access to **all** identities, not only to the tokens of that server's jobs.  Cronicle cannot limit this in code: a server that reads storage can read every record in it, and any primary-eligible server must be able to sign tokens after a failover.  Treat the whole cluster as one trust boundary, and keep servers that must not reach your cloud resources in a separate Cronicle cluster with its own storage.
 - Remote servers receive the tokens of their own jobs from the primary over the server-to-server connection, which is plain HTTP unless both `https` and `https_force` are enabled (see [Web Server Configuration](Configuration.md#web-server-configuration)).  Anyone who can watch the traffic between the servers can capture tokens, each valid for up to an hour.  Enable `https` and `https_force` when jobs with an identity run on remote servers, or keep the cluster traffic on a trusted network.
 - Jobs that run as the same user can read each other's token files.  Run events with different identities as different users (the Plugin's user setting) when they must be isolated from each other.
