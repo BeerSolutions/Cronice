@@ -921,7 +921,7 @@ In addition to the [Standard Response Format](APIReference.md#standard-response-
 /api/app/rotate_identity_keys/v1
 ```
 
-This rotates the [Workload Identity](WorkloadIdentity.md#rotating-keys) signing keys: the next key starts signing tokens, the current key is retired, and a new next key is created.  It requires an administrator account or an API Key with the `admin` privilege.  Send it as an HTTP POST.  The API accepts no parameters, and the response has the same format as [get_identity_keys](#get_identity_keys).  If you upload the JWKS to a provider, upload it again after every rotation.
+This rotates the [Workload Identity](WorkloadIdentity.md#rotating-keys) signing keys: the next key starts signing tokens, the current key is retired, and a new next key is created.  It requires an administrator account or an API Key with the `admin` privilege.  Send it as an HTTP POST.  The API accepts no parameters, and the response has the same format as [get_identity_keys](#get_identity_keys).  If you upload the JWKS to a provider, upload it again after every rotation.  Rotation fails while it would have to remove a retired key that may still verify a valid token (see [Rotating Keys](WorkloadIdentity.md#rotating-keys)).
 
 ### get_release_status
 

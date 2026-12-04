@@ -79,6 +79,17 @@ Rotate keys with the [rotate_identity_keys](APIReference.md#rotate_identity_keys
 
 With an uploaded JWKS (Google Cloud), upload the new JWKS after **every** rotation.  If you rotate twice without uploading, the provider does not know the signing key, and token exchanges fail until you upload it.
 
+A key retired less than an hour ago may still verify a valid token, so it is never removed from the set early.  When the set is full and its oldest retired key is that recent (more than six rotations within an hour), rotation fails with an error that says how long to wait.
+
+Rotation does not help when the private keys have leaked, as the leaked keys stay in the JWKS as retired keys for up to a day.  Replace the whole key set instead:
+
+1. Stop Cronicle on the primary server and on every [backup server](Setup.md#multi-server-cluster) that can become primary.  A server loads the keys into memory when it becomes primary, so a backup that takes over while you replace them keeps signing with the old keys until it is restarted.
+2. Delete the key set from storage: `/opt/cronicle/bin/storage-cli.js delete global/identity_keys`
+3. Start the primary.  It creates a new key set, with none of the old keys.  Then start the backup servers.
+4. Upload the new JWKS to every provider that has an uploaded copy (Google Cloud).  Providers that fetch the JWKS from the issuer stop trusting the old keys only once they fetch it again.
+
+Tokens signed with the old keys stop working at the provider as soon as it has the new JWKS.  Running jobs receive tokens signed with the new keys at their next refresh.
+
 ## Event Configuration
 
 An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.
@@ -323,7 +334,8 @@ az ad app federated-credential create --id 00000000-0000-0000-0000-000000000000 
 
 ## Security Notes and Limitations
 
-- The private signing keys live in storage, next to user records and API keys.  Protect storage and its backups accordingly.  Anyone with the keys can sign tokens for any event.
+- The private signing keys live in storage, next to user records and API keys.  Protect storage and its backups accordingly.  Anyone with the keys can sign tokens for any event.  With the Filesystem engine (also as the `docEngine` of the Hybrid engine), Cronicle sets the key file to mode `0600` whenever it writes it, and whenever the primary loads it, for example at startup after a restore from a backup.  The engine writes every record to a temporary file in `<base_dir>/_temp` first, with the default mode, and then renames it into the directory of the record.  So Cronicle also sets `_temp` and the directory of the key file to mode `0700`.  The directory of the key file holds no other records (unless the engine uses `raw_file_paths`), and the rest of storage keeps its modes.  Tools that write storage, such as [storage-cli](CommandLine.md#data-import-and-export), must therefore run as the daemon's user or as root, which is the default.  The SQLite engine keeps all records, keys included, in a single database file with the default mode, and other engines keep them outside the server.  Restrict access to those by their own means, for example `chmod 600` on the SQLite file.
+- Jobs that run as the daemon's user, which is the default for Plugins, can read the key file whatever its mode.  Run events that you do not trust with every identity under another user.
 - Every server in the cluster can read the private signing keys, because every server has full access to the shared storage.  Taking over **any** server, including a worker that never runs a job with an identity, therefore gives access to **all** identities, not only to the tokens of that server's jobs.  Cronicle cannot limit this in code: a server that reads storage can read every record in it, and any primary-eligible server must be able to sign tokens after a failover.  Treat the whole cluster as one trust boundary, and keep servers that must not reach your cloud resources in a separate Cronicle cluster with its own storage.
 - Remote servers receive the tokens of their own jobs from the primary over the server-to-server connection, which is plain HTTP unless both `https` and `https_force` are enabled (see [Web Server Configuration](Configuration.md#web-server-configuration)).  Anyone who can watch the traffic between the servers can capture tokens, each valid for up to an hour.  Enable `https` and `https_force` when jobs with an identity run on remote servers, or keep the cluster traffic on a trusted network.
 - Jobs that run as the same user can read each other's token files.  Run events with different identities as different users (the Plugin's user setting) when they must be isolated from each other.
