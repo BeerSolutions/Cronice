@@ -619,6 +619,13 @@ td.table_label {
 	width: 240px;
 	font-weight: bold;
 }
+button.button.oidc_button {
+	/* a real button (reachable by keyboard), laid out like the div buttons around it */
+	display: block;
+	box-sizing: content-box;
+	font-family: inherit;
+	line-height: inherit;
+}
 div.caption.oidc_caption {
 	margin-top: 15px;
 }

@@ -49,7 +49,7 @@ Class.subclass( Page.Base, "Page.Login", {
 			html += '<div class="dialog_title shade-light">User Login</div>';
 			if (config.oidc_login) {
 				html += '<div class="dialog_content oidc_login">';
-					html += '<div class="button center oidc_button" onMouseUp="$P().doOIDCLogin()"><i class="fa-solid fa-right-to-bracket">&nbsp;&nbsp;</i>Sign in with ' + encode_entities(config.oidc_login.title) + '</div>';
+					html += '<button type="button" class="button center oidc_button" onClick="$P().doOIDCLogin()"><i class="fa-solid fa-right-to-bracket">&nbsp;&nbsp;</i>Sign in with ' + encode_entities(config.oidc_login.title) + '</button>';
 					if (config.local_login) html += '<div class="caption oidc_caption">Password login is limited to administrators.</div>';
 				html += '</div>';
 			}

@@ -88,6 +88,10 @@ For overriding configuration properties by environment variable, you can specify
 
 Almost every [configuration property](Configuration.md) can be overridden using this environment variable syntax.  The only exceptions are things like arrays, e.g. [log_columns](Configuration.md#log_columns) and [socket_io_transports](Configuration.md#socket_io_transports).
 
+Because every `CRONICLE_` variable of the Cronicle process is such an option or override, and some carry secrets (`CRONICLE_secret_key`, `CRONICLE_oidc__client_secret`), jobs do not inherit them: a job gets the environment of the Cronicle process without the variables whose names start with `CRONICLE_`.  The variables that Cronicle sets for the job itself (such as `CRONICLE`, `CRONICLE_RELEASE_DIR` or `CRONICLE_IDENTITY_TOKEN_FILE`), [job_env](Configuration.md#job_env) and [Plugin Parameters](WebUI.md#plugin-parameters) are passed as before, so use `job_env` for values that jobs need.
+
+This includes the Cronicle command-line tools that a job runs, such as `control.sh export` in a backup event (see [Data Import and Export](#data-import-and-export)).  They read the configuration file as the daemon does, but without the daemon's `CRONICLE_` overrides, so they do not see storage or any other settings that only come from the environment.  Put the overrides that such a job needs into `job_env`, or into the configuration file itself.
+
 ## Storage Maintenance
 
 Storage maintenance automatically runs every morning at 4 AM local server time (this is [configurable](Configuration.md#maintenance) if you want to change it).  The operation is mainly for deleting expired records, and pruning lists that have grown too large.  However, if the Cronicle service was stopped and you missed a day or two, you can force it to run at any time.  Just execute this command on your primary server:
@@ -185,6 +189,16 @@ mkdir -p $BACKUP_DIR
 /opt/cronicle/bin/control.sh export $BACKUP_FILE --verbose
 find $BACKUP_DIR -mtime +365 -type f -exec rm -v {} \;
 ```
+
+If this script runs as a Cronicle event and your storage settings come from `CRONICLE_` environment variables (common in containers), the export does not see them, as jobs do not inherit those variables (see [Environment Variables](#environment-variables)).  It then reads the storage settings from the configuration file and fails, or exports data from the wrong place.  Put the same overrides into [job_env](Configuration.md#job_env), for example:
+
+```js
+"job_env": {
+	"CRONICLE_Storage__Filesystem__base_dir": "/data/cronicle"
+}
+```
+
+`job_env` applies to every job, so a storage secret placed there (S3 credentials, for example) reaches all jobs.  If that matters, keep such settings in the configuration file instead, which both the daemon and `control.sh` read.
 
 ## Workload Identity Keys
 

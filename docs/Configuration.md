@@ -333,7 +333,7 @@ Job log file size limits can also be customized in the UI per each category and/
 
 ### job_env
 
-Place any key/value pairs you want into the `job_env` object, and they will become environment variables passed to all job processes, as they are spawned.  Note that these can be overridden by event parameters with the same names.  The `job_env` can be thought of as a way to specify universal default environment variables for all your jobs.  Example:
+Place any key/value pairs you want into the `job_env` object, and they will become environment variables passed to all job processes, as they are spawned.  Note that these can be overridden by event parameters with the same names.  The `job_env` can be thought of as a way to specify universal default environment variables for all your jobs.  Jobs do not inherit the `CRONICLE_` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so put any `CRONICLE_` variable that jobs need here.  Example:
 
 ```js
 "job_env": {
@@ -714,7 +714,7 @@ For more details on the user manager component, please see the [pixl-server-user
 
 ## Single Sign-On (OIDC)
 
-Cronicle can let users sign in to the web UI with an OpenID Connect identity provider, such as Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik.  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as `client_id` and an issuer (or preset) are set:
+Cronicle can let users sign in to the web UI with an OpenID Connect identity provider that puts a verified e-mail address in its ID tokens, such as Google Workspace, Okta, Keycloak or Authentik (see [Other providers](#other-providers) for the requirements, and why Microsoft Entra ID does not qualify).  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as that object has any setting.  An incomplete setup, for example without `client_id` or without an issuer (or preset), is a [configuration error](#configuration-errors):
 
 ```js
 {
@@ -779,17 +779,17 @@ While single sign-on is configured, the e-mail address on the **My Account** pag
 
 ### Sessions and revoking access
 
-A single sign-on session is an ordinary Cronicle session, valid for [session_expire_days](#user-configuration).  It remembers the e-mail address and domain claim it was created with, and every API request, session resume and real-time connection of the web UI checks them again against the current `allowed_domains` and `allowed_users`.  When the policy no longer allows them, or single sign-on has been removed or broken in the config, the session is deleted, its open real-time connections are closed, and the user has to sign in again.  Cronicle watches its config file, so an edit to the lists applies within seconds, while a change to an environment variable needs a restart.
+A single sign-on session is an ordinary Cronicle session, valid for [session_expire_days](#user-configuration).  It remembers the e-mail address and domain claim it was created with, and every API request, session resume and real-time connection of the web UI checks them again against the current `allowed_domains` and `allowed_users`.  When the policy no longer allows them, or single sign-on has been removed or broken in the config, the session is deleted, its open real-time connections are closed, and the user has to sign in again.  Cronicle watches its config file, so an edit to the lists applies within seconds, while a change to an environment variable needs a restart.  A session also belongs to the account it was created for: when that account is deleted, the session ends, even if single sign-on later creates an account with the same username for someone else.
 
 The provider is not asked again during a session, so disabling the account at the provider does not end it.  To cut a user off immediately, disable the account in Cronicle (**Admin** → **Users**): this blocks its sessions and single sign-on at once.  API keys are separate from user accounts and stay valid, so disable or delete any API keys the user knows as well.
 
 ### Break-glass password login
 
-While single sign-on is configured, password login (and `external_user_api` login) is limited to administrators whose accounts are not single sign-on only (see [Accounts](#accounts)), so a local administrator can still get in when the provider is unavailable.  Administrator privileges granted through single sign-on never open password login on their own, and `external_user_api` login no longer creates accounts.  Set `local_login` to `false` to turn off password login completely, including for administrators.  The login page then only shows the single sign-on button.  Without the `oidc` configuration, password login works as before.
+While single sign-on is configured, password login (and `external_user_api` login) is limited to administrators whose accounts are not single sign-on only (see [Accounts](#accounts)), so a local administrator can still get in when the provider is unavailable.  Administrator privileges granted through single sign-on never open password login on their own, and `external_user_api` login no longer creates accounts.  Set `local_login` to `false` to turn off password login completely, including for administrators.  The login page then only shows the single sign-on button.  Password sessions that are already open follow the same rules on their next use, including sessions from before single sign-on was configured: those of other accounts end as soon as single sign-on is configured, and with `local_login: false` all of them end.  Without the `oidc` configuration, password login works as before.
 
 ### Configuration errors
 
-When `oidc.client_id` is set but the rest of the configuration is invalid (an unknown `preset`, no `issuer`, a list that is neither an array nor a string, neither list set, or the `google` preset without `allowed_domains`), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.
+When `oidc` is not empty but the configuration is invalid (no `client_id`, for example because its key is misspelled, an unknown `preset`, no `issuer`, a list that is neither an array nor a string, neither list set, the `google` preset without `allowed_domains`, or an `oidc` value that is not an object, such as `true` or a string), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.  This includes an `oidc` object that only gets settings from the environment, such as `CRONICLE_oidc__client_secret` on its own.  Only an empty `oidc` (no value, `null`, `""`, `[]` or `{}`), `false` or `0`, or an `oidc` object with nothing but empty values (`""`, `null`, empty lists and objects), counts as no single sign-on.  Inside the object `false` and `0` are settings, as in `local_login: false`.
 
 If this locks everybody out, for example with `local_login: false` and a broken or unreachable provider, fix or remove the `oidc` configuration in the config file (picked up while running) or in the `CRONICLE_oidc__...` environment variables (which need a restart).  Setting `CRONICLE_oidc__local_login=true` restores password login for administrators.  API keys keep working throughout, as they do not use the login page.
 
@@ -801,7 +801,7 @@ Keep the client secret in the configuration file (readable only by the Cronicle 
 CRONICLE_oidc__client_secret=YOUR_CLIENT_SECRET
 ```
 
-The secret is never written to storage and never sent to the browser.  Providers that register Cronicle as a public client (PKCE only) do not need a secret.  When the provider lists `client_secret_basic`, or no methods at all, the secret is sent in the `Authorization` header, otherwise as `client_secret_post`.
+The secret is never written to storage and never sent to the browser.  Jobs do not inherit the `CRONICLE_*` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so they do not see a secret passed this way either.  Providers that register Cronicle as a public client (PKCE only) do not need a secret.  When the provider lists `client_secret_basic`, or no methods at all, the secret is sent in the `Authorization` header, otherwise as `client_secret_post`.
 
 ### Google Cloud Console
 
@@ -812,7 +812,7 @@ The secret is never written to storage and never sent to the browser.  Providers
 
 ### Other providers
 
-Any provider that supports OpenID Connect discovery and the authorization code flow works.  Register a confidential web client with the redirect URI above, then set `issuer`, `client_id`, `client_secret` and `title`.  The `issuer` must match the `issuer` value in the provider's discovery document exactly (including any trailing slash).  ID tokens must be signed with an asymmetric algorithm (RS256/384/512, PS256/384/512 or ES256/384/512).  Signing keys are cached and refreshed when a token uses an unknown key ID, at most once per minute.
+Any provider that supports OpenID Connect discovery and the authorization code flow, and puts the `email` claim with `email_verified: true` in its ID tokens, works.  Cronicle refuses an e-mail address without that claim, because linking an account by an address that nobody verified would let whoever controls the identity take over the account with that address.  Microsoft Entra ID does not issue the `email_verified` claim (its `email` claim is not verified, and `xms_edov` only says that the domain of the address belongs to the tenant), so every Entra ID sign-in is refused.  Register a confidential web client with the redirect URI above, then set `issuer`, `client_id`, `client_secret` and `title`.  The `issuer` must match the `issuer` value in the provider's discovery document exactly (including any trailing slash).  ID tokens must be signed with an asymmetric algorithm (RS256/384/512, PS256/384/512 or ES256/384/512).  Signing keys are cached and refreshed when a token uses an unknown key ID, at most once per minute.
 
 
 ## Email Configuration

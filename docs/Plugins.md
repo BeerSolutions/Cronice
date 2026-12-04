@@ -351,7 +351,7 @@ This would cause the "Reindex Database" label to be displayed alongside the Job 
 
 ### Job Environment Variables
 
-When processes are spawned to run jobs, your Plugin executable is provided with a copy of the current environment, along with the following custom environment variables:
+When processes are spawned to run jobs, your Plugin executable is provided with a copy of the current environment (without the `CRONICLE_` [configuration overrides](CommandLine.md#environment-variables), which can carry secrets), along with the following custom environment variables:
 
 | Variable | Description |
 |----------|-------------|
