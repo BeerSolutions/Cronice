@@ -977,7 +977,7 @@ Here are descriptions of all the properties in the event object, which is common
 | `detached` | Boolean | Specifies whether [Detached Mode](WebUI.md#detached-mode) is enabled or not. |
 | `enabled` | Boolean | Specifies whether the event is enabled (active in the scheduler) or not. |
 | `id` | String | A unique ID assigned to the event when it was first created. |
-| `identity` | Object | Optional [Workload Identity](WorkloadIdentity.md) settings: each job gets a short-lived OIDC token for cloud access.  Only administrators can change it, and only on an event whose Plugin runs jobs as a user other than Cronicle's (see [Job User](WorkloadIdentity.md#job-user)).  See [Identity Properties](WorkloadIdentity.md#identity-properties). |
+| `identity` | Object | Optional [Workload Identity](WorkloadIdentity.md) settings: each job gets a short-lived OIDC token for cloud access.  Only administrators can change it, and only on an event whose Plugin runs jobs as a user other than Cronicle's, and other than the user of events without an identity (see [Job User](WorkloadIdentity.md#job-user)).  An event without an identity cannot use a Plugin that runs jobs as the user of events with one.  See [Identity Properties](WorkloadIdentity.md#identity-properties). |
 | `log_max_size` | Number | Limit the job log file size to the specified amount, in bytes.  See [Event Resource Limits](WebUI.md#event-resource-limits). |
 | `max_children` | Number | The total amount of concurrent jobs allowed to run. See [Event Concurrency](WebUI.md#event-concurrency). |
 | `memory_limit` | Number | Limit the memory usage to the specified amount, in bytes. See [Event Resource Limits](WebUI.md#event-resource-limits). |
