@@ -337,7 +337,7 @@ This would cause the event to be disabled, so the schedule would no longer launc
 { "update_event": { "enabled": 0 } }
 ```
 
-The update must pass the same checks as event data sent to the API, so for example `plugin`, `target` and `category` must be IDs, and it cannot contain another `update_event`.  An update with an invalid property is ignored as a whole, and the error is logged.
+The update must pass the same checks as event data sent to the API, so for example `plugin`, `target` and `category` must be IDs, and it cannot contain another `update_event`.  An update with an invalid property is ignored as a whole, and the error is logged.  `params` whose value for a Plugin parameter (other than a hidden one) is an object or array are ignored, as the job would get them as text, and the error is logged; the other properties of the update are applied.
 
 Jobs cannot change the `identity` or the `release` of any event.  On an event with a [workload identity](WorkloadIdentity.md#who-can-change-it), the `plugin`, `params`, `target`, `web_hook`, `notify_success`, `notify_fail`, `chain` and `chain_error` properties of the update are ignored as well, and the rest of the update is applied.
 
