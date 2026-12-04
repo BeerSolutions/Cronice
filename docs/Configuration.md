@@ -771,7 +771,7 @@ Access is denied unless at least one of `allowed_domains` and `allowed_users` is
 - With `allowed_users` only, exactly the listed accounts may sign in.
 - With both, an account must belong to an allowed domain **and** be listed.  Being a member of the organization alone is not enough.
 
-Unverified e-mail addresses (`email_verified` not true) are always refused.
+Unverified e-mail addresses (`email_verified` not true) are always refused.  So are addresses with `"`, `<`, `>` or `:` in them: Cronicle removes these characters from the e-mail addresses it stores, so such an address would be saved as a different one.
 
 Both lists may be given as arrays or as comma separated strings, which is what an environment override produces, for example `CRONICLE_oidc__allowed_domains=example.com,example.org`.  A value of any other type is a [configuration error](#configuration-errors), never an empty list.
 
