@@ -714,7 +714,7 @@ For more details on the user manager component, please see the [pixl-server-user
 
 ## Single Sign-On (OIDC)
 
-Cronicle can let users sign in to the web UI with an OpenID Connect identity provider, such as Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik.  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as that object has any setting.  An incomplete setup, for example without `client_id` or without an issuer (or preset), is a [configuration error](#configuration-errors):
+Cronicle can let users sign in to the web UI with an OpenID Connect identity provider that puts a verified e-mail address in its ID tokens, such as Google Workspace, Okta, Keycloak or Authentik (see [Other providers](#other-providers) for the requirements, and why Microsoft Entra ID does not qualify).  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as that object has any setting.  An incomplete setup, for example without `client_id` or without an issuer (or preset), is a [configuration error](#configuration-errors):
 
 ```js
 {
@@ -812,7 +812,7 @@ The secret is never written to storage and never sent to the browser.  Jobs do n
 
 ### Other providers
 
-Any provider that supports OpenID Connect discovery and the authorization code flow works.  Register a confidential web client with the redirect URI above, then set `issuer`, `client_id`, `client_secret` and `title`.  The `issuer` must match the `issuer` value in the provider's discovery document exactly (including any trailing slash).  ID tokens must be signed with an asymmetric algorithm (RS256/384/512, PS256/384/512 or ES256/384/512).  Signing keys are cached and refreshed when a token uses an unknown key ID, at most once per minute.
+Any provider that supports OpenID Connect discovery and the authorization code flow, and puts the `email` claim with `email_verified: true` in its ID tokens, works.  Cronicle refuses an e-mail address without that claim, because linking an account by an address that nobody verified would let whoever controls the identity take over the account with that address.  Microsoft Entra ID does not issue the `email_verified` claim (its `email` claim is not verified, and `xms_edov` only says that the domain of the address belongs to the tenant), so every Entra ID sign-in is refused.  Register a confidential web client with the redirect URI above, then set `issuer`, `client_id`, `client_secret` and `title`.  The `issuer` must match the `issuer` value in the provider's discovery document exactly (including any trailing slash).  ID tokens must be signed with an asymmetric algorithm (RS256/384/512, PS256/384/512 or ES256/384/512).  Signing keys are cached and refreshed when a token uses an unknown key ID, at most once per minute.
 
 
 ## Email Configuration
