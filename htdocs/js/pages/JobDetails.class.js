@@ -730,6 +730,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// toggle watch on/off on current live job
 		var job = this.find_job(this.args.id);
 		var watch_enabled = this.check_watch_enabled(job);
+		var old_notify = { notify_success: job.notify_success, notify_fail: job.notify_fail };
 		
 		if (!watch_enabled) {
 			this.watch_add_me( job, 'notify_success' );
@@ -755,6 +756,12 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 				$('#s_watch_job').css('color', '#777');
 				$('#s_watch_job > i').removeClass().addClass('fa-regular fa-square');
 			}
+		}, function(resp) {
+			// refused (e.g. a job with a workload identity, for non-admins): keep the old state
+			job.notify_success = old_notify.notify_success;
+			job.notify_fail = old_notify.notify_fail;
+			$('#s_watch_job > i').removeClass().addClass( watch_enabled ? 'fa-regular fa-square-check' : 'fa-regular fa-square' );
+			app.doError("Could not change the Watch setting: " + resp.description);
 		} );
 	},
 	

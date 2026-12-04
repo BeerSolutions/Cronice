@@ -337,6 +337,8 @@ This would cause the event to be disabled, so the schedule would no longer launc
 
 The update must pass the same checks as event data sent to the API, so for example `plugin`, `target` and `category` must be IDs, and it cannot contain another `update_event`.  An update with an invalid property is ignored as a whole, and the error is logged.
 
+Jobs cannot change the `identity` or the `release` of any event.  On an event with a [workload identity](WorkloadIdentity.md#who-can-change-it), the `plugin`, `params`, `target`, `web_hook`, `notify_success`, `notify_fail`, `chain` and `chain_error` properties of the update are ignored as well, and the rest of the update is applied.
+
 #### Custom Job Labels
 
 Your can optionally add custom labels to your jobs, which will be displayed on the completed job history pages alongside the Job IDs.  This is useful if you launch jobs with custom parameters, and need to differentiate them in the completed list.
