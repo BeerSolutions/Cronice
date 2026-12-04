@@ -63,7 +63,7 @@ Add a `releases` object to `conf/config.json`:
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `base_dir` | (empty) | Directory that holds all releases.  Release sources are disabled while this is empty.  Use a directory used only for release sources, not the Cronicle installation directory or one of its subdirectories such as `data` or `logs`: every directory name in it is a slug that event editors can choose, and Cronicle creates and cleans up files in it. |
+| `base_dir` | (empty) | Directory that holds all releases.  Release sources are disabled while this is empty.  Use a directory used only for release sources, not the Cronicle installation directory or one of its subdirectories such as `data` or `logs`: every directory name in it is a slug that event editors can choose, and Cronicle creates and cleans up files in it.  It must be writable by the user Cronicle runs as: when Cronicle starts as root with `uid` set, it gives a `base_dir` that it creates to that user, but an existing directory keeps its owner.  A directory created by hand as root, or by an earlier version of Cronicle, needs a `chown` to that user. |
 | `poll_interval` | `300` | Seconds between checks of all release sources (minimum `60`). |
 | `keep_versions` | `3` | Number of most recently activated versions to keep per source (minimum `2`).  Jobs on other servers are known to the primary from their status reports, so the version a remote job has just started with must survive one more release without that report. |
 | `callback_secret` | (empty) | Shared secret of the [release callback](#release-callback), at least 16 characters.  The callback endpoint only exists while this is set. |
@@ -79,7 +79,7 @@ CRONICLE_releases__github__token=github_pat_...
 CRONICLE_releases__callback_secret=...
 ```
 
-Prefer the configuration file, readable only by the user Cronicle runs as (mode `0600`).  Every job inherits the environment of the Cronicle daemon, including the jobs of events that non-administrators edit and jobs that run as another user, so a secret in an environment variable is readable by every job.
+Make the configuration file readable only by the user Cronicle runs as (mode `0600`).  Jobs do not inherit the `CRONICLE_*` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so they do not see a secret passed this way either.
 
 Changes to this configuration take effect after a restart.
 

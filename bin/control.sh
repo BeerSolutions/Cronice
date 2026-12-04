@@ -21,15 +21,27 @@
 # add some common paths
 PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/usr/sbin:/sbin:/usr/local/sbin
 #
+# relative paths below are relative to the current directory, not to an exported CDPATH
+unset CDPATH
+#
 # the name of your binary
 NAME="Cronicle Server"
 #
 # this script with symlinks resolved, also for calling itself after the cd below
-SELF="$(readlink -f "$0")"
+# (without readlink -f, which macOS only has since 12.3)
+SELF="$0"
+while [ -L "$SELF" ]; do
+	LINK="$(readlink "$SELF")"
+	case "$LINK" in
+		/*) SELF="$LINK" ;;
+		*) SELF="$(dirname "$SELF")/$LINK" ;;
+	esac
+done
+SELF="$(cd -- "$(dirname "$SELF")" && (pwd -P 2>/dev/null || pwd))/$(basename "$SELF")"
 #
 # home directory
-HOMEDIR="$(dirname "$(cd -- "$(dirname "$SELF")" && (pwd -P 2>/dev/null || pwd))")"
-cd $HOMEDIR
+HOMEDIR="$(dirname "$(dirname "$SELF")")"
+cd "$HOMEDIR"
 #
 # the path to your binary, including options if necessary
 BINARY="node $HOMEDIR/lib/main.js"
