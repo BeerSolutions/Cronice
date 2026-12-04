@@ -714,7 +714,7 @@ For more details on the user manager component, please see the [pixl-server-user
 
 ## Single Sign-On (OIDC)
 
-Cronicle can let users sign in to the web UI with an OpenID Connect identity provider, such as Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik.  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as `client_id` and an issuer (or preset) are set:
+Cronicle can let users sign in to the web UI with an OpenID Connect identity provider, such as Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik.  It uses the authorization code flow with PKCE, `state` and `nonce`, and verifies the ID token itself (signature against the provider JWKS, issuer, audience, expiry and nonce), using only the Node.js `crypto` module.  Single sign-on is configured in the top-level `oidc` object, and is enabled as soon as that object has any setting.  An incomplete setup, for example without `client_id` or without an issuer (or preset), is a [configuration error](#configuration-errors):
 
 ```js
 {
@@ -789,7 +789,7 @@ While single sign-on is configured, password login (and `external_user_api` logi
 
 ### Configuration errors
 
-When `oidc.client_id` is set but the rest of the configuration is invalid (an unknown `preset`, no `issuer`, a list that is neither an array nor a string, neither list set, or the `google` preset without `allowed_domains`), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.
+When `oidc` is not empty but the configuration is invalid (no `client_id`, for example because its key is misspelled, an unknown `preset`, no `issuer`, a list that is neither an array nor a string, neither list set, the `google` preset without `allowed_domains`, or an `oidc` value that is not an object, such as `true` or a string), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.  This includes an `oidc` object that only gets settings from the environment, such as `CRONICLE_oidc__client_secret` on its own.  Only an empty `oidc` (no value, `null`, `""`, `[]` or `{}`), `false` or `0`, or an `oidc` object with nothing but empty values (`""`, `null`, empty lists and objects), counts as no single sign-on.  Inside the object `false` and `0` are settings, as in `local_login: false`.
 
 If this locks everybody out, for example with `local_login: false` and a broken or unreachable provider, fix or remove the `oidc` configuration in the config file (picked up while running) or in the `CRONICLE_oidc__...` environment variables (which need a restart).  Setting `CRONICLE_oidc__local_login=true` restores password login for administrators.  API keys keep working throughout, as they do not use the login page.
 
