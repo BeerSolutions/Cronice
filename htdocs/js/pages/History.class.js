@@ -92,7 +92,7 @@ Class.subclass( Page.Base, "Page.History", {
 			var event = find_object( app.schedule, { id: job.event } );
 			var event_link = '(None)';
 			if (event && job.id) {
-				event_link = '<div class="td_big"><a href="#History?sub=event_history&id='+job.event+'">' + self.getNiceEvent('<b>' + (event.title || job.event) + '</b>', col_width + 40) + '</a></div>';
+				event_link = '<div class="td_big"><a href="#History?sub=event_history&id='+job.event+'">' + self.getNiceEvent(event.title || job.event, col_width + 40, true) + '</a></div>';
 			}
 			else if (job.event_title) {
 				event_link = self.getNiceEvent(job.event_title, col_width + 40);
@@ -308,7 +308,8 @@ Class.subclass( Page.Base, "Page.History", {
 			var job = rows[idx];
 			if (job.action != 'job_complete') continue;
 			
-			if (!job.perf) job.perf = { total: job.elapsed };
+			// perf is an object or a query string, anything else (job output) counts as none
+			if (!job.perf || ((typeof(job.perf) != 'string') && !isa_hash(job.perf))) job.perf = { total: job.elapsed };
 			if (!isa_hash(job.perf)) job.perf = parse_query_string( job.perf.replace(/\;/g, '&') );
 			
 			var pscale = 1;

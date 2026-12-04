@@ -59,11 +59,12 @@ Class.subclass( Page, "Page.Base", {
 		var nice_id = job.id;
 		// Job labels originate in plugin output, so always encode them before
 		// composing HTML for the Home and History pages.
-		if (job.label) nice_id = encode_entities(job.label) + ' (' + job.id + ')';
+		if (job.label) nice_id = encode_text(job.label) + ' (' + job.id + ')';
 		return '<div style="white-space:nowrap;"><i class="fa-solid fa-chart-pie">&nbsp;</i>' + nice_id + '</div>';
 	},
 	
-	getNiceEvent: function(title, width) {
+	getNiceEvent: function(title, width, bold) {
+		// users who may edit events choose the title, and jobs keep the one they started with
 		if (!width) width = 500;
 		if (!title) return '(None)';
 		var icon_class = 'fa-regular fa-clock';
@@ -71,6 +72,8 @@ Class.subclass( Page, "Page.Base", {
 			if (title.chain || title.chain_error) icon_class = 'fa-solid fa-link';
 			title = title.title;
 		}
+		title = encode_text(title);
+		if (bold) title = '<b>' + title + '</b>';
 		return '<div class="ellip" style="max-width:'+width+'px;"><i class="' + icon_class + '">&nbsp;</i>' + title + '</div>';
 	},
 	
@@ -91,7 +94,9 @@ Class.subclass( Page, "Page.Base", {
 			return '<div class="ellip" style="max-width:'+width+'px;"><i class="mdi mdi-server-network">&nbsp;</i>' + title + '</div>';
 		}
 		else {
-			return '<div class="ellip" style="max-width:'+width+'px;" title="'+target+'"><i class="mdi mdi-desktop-tower mdi-lg">&nbsp;</i>' + target.replace(/\.[\w\-]+\.\w+$/, '') + '</div>';
+			// the target of an event or job may be a hostname that no server group covers
+			target = text_value(target);
+			return '<div class="ellip" style="max-width:'+width+'px;" title="'+encode_text(target)+'"><i class="mdi mdi-desktop-tower mdi-lg">&nbsp;</i>' + encode_text(target.replace(/\.[\w\-]+\.\w+$/, '')) + '</div>';
 		}
 	},
 	

@@ -917,6 +917,23 @@ function get_pretty_int_list(arr, ranges) {
 	return arr.slice(0, arr.length - 1).join(', ') + ' and ' + arr[ arr.length - 1 ];
 }
 
+function text_value(value) {
+	// Get the text of a value of any type.  Events and jobs may hold values of the wrong type
+	// (job output, or data saved by older versions), and an object whose toString is not a
+	// function throws when converted, so objects and arrays are shown as JSON.
+	if ((typeof(value) == 'object') && (value !== null)) {
+		try { return JSON.stringify(value); }
+		catch (err) { return ''; }
+	}
+	return str_value(value);
+}
+
+function encode_text(value) {
+	// Encode a value of any type as HTML text, for element content and quoted attribute values.
+	// encode_entities returns values other than strings unencoded, such as an array of strings.
+	return encode_attrib_entities( text_value(value) );
+}
+
 function summarize_event_timing(timing, timezone) {
 	// summarize event timing into human-readable string
 	if (!timing) return "On demand";

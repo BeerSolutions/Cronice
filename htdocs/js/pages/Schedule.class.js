@@ -1898,8 +1898,10 @@ Class.subclass( Page.Base, "Page.Schedule", {
 						break;
 						
 						case 'select':
+							// A saved value that is not one of the items is added to the menu as is, and
+							// users who may edit the event can save any value, so encode the menu.
 							html += '<div class="plugin_params_label">' + param.title + '</div>';
-							html += '<div class="plugin_params_content"><select id="fe_ee_pp_'+param.id+'">' + render_menu_options(param.items, value, true) + '</select></div>';
+							html += '<div class="plugin_params_content"><select id="fe_ee_pp_'+param.id+'">' + render_menu_options(param.items.map(encode_text), encode_text(value), true) + '</select></div>';
 						break;
 						
 						case 'hidden':
