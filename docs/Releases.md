@@ -176,7 +176,7 @@ Every job of an event with a release source is pinned at launch to the version o
 | `CRONICLE_RELEASE_DIR` | `/opt/cronicle/releases/my-app/releases/1.4.2` |
 | `CRONICLE_RELEASE_VERSION` | `1.4.2` |
 
-Use `$CRONICLE_RELEASE_DIR` in job scripts, rather than the `current` link: a new release can arrive while the job runs, and the pinned directory stays the same and is not removed until the job finishes.  When no version of the source is installed yet, the variables are not set.
+A Plugin parameter may refer to them (as `$CRONICLE_RELEASE_DIR`), but one of the same name does not replace them.  Use `$CRONICLE_RELEASE_DIR` in job scripts, rather than the `current` link: a new release can arrive while the job runs, and the pinned directory stays the same and is not removed until the job finishes.  When no version of the source is installed yet, the variables are not set.
 
 When the same source publishes the same version again while a job of that version runs, the old copy is moved aside (to `releases/.replaced-<id>-<version>`) rather than deleted, and removed once no job of that version runs.  The job keeps its working directory and the files it has open, but files it opens later by path come from the new copy.  This applies only to the source that the job runs: when the release directory now belongs to another source (the event was changed or deleted, and another event uses the directory) and that source has the same version, the version is not installed while the job runs.  The check reports an error, and the first check after the job ends installs it.  The running jobs are checked again right before the copy on disk is replaced, so a job that started during the download (for example a queued run) counts too.
 
