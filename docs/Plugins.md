@@ -194,7 +194,7 @@ These controls are available only when chaining is permitted for the job and its
 
 If job-driven event updates are enabled, a flagged job's `update_event` changes also permanently flag its source event and clear outgoing chain settings. No plugin-driven update can clear an existing event flag or change the event's ID. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts), including the limitations for existing installations.
 
-You can enable or disable [Chain Reaction](WebUI.md#chain-reaction) mode on the fly, by setting the `chain` property in your JSON output.  This allows you to designate another event to launch as soon as the current job completes, or to clear the property (set it to false or a blank string) to disable Chain Reaction mode if it was enabled in the UI.
+You can enable or disable [Chain Reaction](WebUI.md#chain-reaction) mode on the fly, by setting the `chain` property in your JSON output.  This allows you to designate another event to launch as soon as the current job completes, or to clear the property (set it to false or a blank string) to disable Chain Reaction mode if it was enabled in the UI.  An event with a [workload identity](WorkloadIdentity.md) does not start this way: it runs as a chain reaction only when an administrator set it as the chain or error chain of the source event (see [Chain reaction targets](Security.md#chain-reaction-targets)).
 
 To enable a chain reaction, you need to know the Event ID of the event you want to trigger.  You can determine this by editing the event in the UI and copy the Event ID from the top of the form, just above the title.  Then you can specify the ID in your jobs by printing some JSON to STDOUT like this:
 
@@ -245,7 +245,7 @@ In addition to passing `chain_data` to chained events (see above), you can also 
 { "chain": "e29bf12db", "chain_params": { "custom_key": "foobar", "value": 42 } }
 ```
 
-Note that the contents of the `chain_params` object will be *shallow-merged* into the event's default Plugin params, so your object can be sparsely populated.  This is done so that you can replace any keys that you want, or even add new ones, and you do not need to specify all the params the event is expecting.
+Note that the contents of the `chain_params` object will be *shallow-merged* into the event's default Plugin params, so your object can be sparsely populated.  This is done so that you can replace any keys that you want, and you do not need to specify all the params the event is expecting.  Only the parameters that the Plugin of the chained event defines reach its job, and hidden parameters always keep the value of the Plugin.
 
 If the chained event has a [workload identity](WorkloadIdentity.md), `chain_params` are ignored, because only administrators may change what runs with its cloud access.  `chain_data` is still passed.
 
