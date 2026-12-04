@@ -192,6 +192,8 @@ This can be a partial path, relative to the Cronicle base directory (`/opt/croni
 
 The level of verbosity in the debug logs.  It ranges from `1` (very quiet) to `10` (extremely loud).  The default value is `9`.
 
+At level `10` the whole configuration is logged on startup, and at level `9` the configuration and each override from `CRONICLE_*` environment variables or the overrides file named by `config_overrides_file` whenever the configuration is reloaded.  Values of keys whose name ends in `secret`, `password`, `pass`, `passwd`, `passphrase`, `token` or `credentials`, or in `secret_key`, `api_key`, `access_key`, `private_key`, `secretAccessKey` or `accessKeyId`, are logged as `(redacted)`, also inside an object or array value of an override.  The file paths in `User.email_templates` and in a `GOOGLE_APPLICATION_CREDENTIALS` key (such as in [job_env](#job_env)) are logged as they are.  Other values, including a secret kept under a key with another name, are logged as they are too.  The Redis, RedisCluster, Hybrid and SQLite storage engines log their own configuration, a Redis `password` included, through their own logger at level `2`, which this masking does not cover.
+
 ### maintenance
 
 Cronicle needs to run storage maintenance once per day, which generally involves deleting expired records and trimming lists which have grown too large.  This only runs on the primary server, and typically only takes a few seconds, depending on the number of events you have.  The application is still usable during this time, but UI performance may be slightly impacted.
