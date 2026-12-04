@@ -5,49 +5,9 @@ div.container {
 	min-width: 750px;
 }
 
-#d_header_logo {
-	position: relative;
-	width: 40px;
-	height: 40px;
-	background: url(/images/clock-bkgnd.png) no-repeat center center;
-	background-size: 36px 36px;
-}
-
 #d_header_title {
+	margin-left: 10px;
 	text-shadow: none;
-}
-
-.header_clock_layer {
-	position: absolute;
-	left: 0px;
-	top: 0px;
-	width: 40px;
-	height: 40px;
-	background-repeat: no-repeat;
-	background-position: center center;
-	background-size: 36px 36px;
-	opacity: 0;
-	
-	transform-origin: 50% 50%;
-	-webkit-transform-origin: 50% 50%;
-	
-	transform: rotateZ(0deg);
-	-webkit-transform: rotateZ(0deg);
-	
-	/* transition: all 0.5s ease-in-out;
-	-webkit-transition: all 0.5s ease-in-out; */
-}
-
-#d_header_clock_hour {
-	background-image: url(/images/clock-hour.png);
-}
-
-#d_header_clock_minute {
-	background-image: url(/images/clock-minute.png);
-}
-
-#d_header_clock_second {
-	background-image: url(/images/clock-second.png);
 }
 
 #d_tab_time {
