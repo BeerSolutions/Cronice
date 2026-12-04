@@ -24,8 +24,11 @@ PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/usr/sbin:/sbin:/usr/local/sbin
 # the name of your binary
 NAME="Cronicle Server"
 #
+# this script with symlinks resolved, also for calling itself after the cd below
+SELF="$(readlink -f "$0")"
+#
 # home directory
-HOMEDIR="$(dirname "$(cd -- "$(dirname "$(readlink -f "$0")")" && (pwd -P 2>/dev/null || pwd))")"
+HOMEDIR="$(dirname "$(cd -- "$(dirname "$SELF")" && (pwd -P 2>/dev/null || pwd))")"
 cd $HOMEDIR
 #
 # the path to your binary, including options if necessary
@@ -102,10 +105,10 @@ do
 		fi
 	;;
 	restart)
-		$0 stop start
+		"$SELF" stop start
 	;;
 	cycle)
-		$0 stop start
+		"$SELF" stop start
 	;;
 	status)
 		echo "$ARG: $STATUS"
@@ -132,7 +135,7 @@ do
 	;;
 	import)
 		if [ $RUNNING -eq 1 ]; then
-			$0 stop
+			"$SELF" stop
 		fi
 		node $HOMEDIR/bin/storage-cli.js "$@"
 		exit
