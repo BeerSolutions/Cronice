@@ -93,4 +93,4 @@ Back up your data first, and stop Cronicle before starting Cronice on the same s
 
 ## License
 
-[MIT](LICENSE.md). Copyright (c) Joseph Huckaby, the author of Cronicle, on which Cronice is based.
+[MIT](LICENSE.md). Copyright (c) 2015 - 2026 Joseph Huckaby, the author of Cronicle, on which Cronice is based. Copyright (c) 2026 BeerSolutions.
