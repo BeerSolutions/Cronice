@@ -217,6 +217,7 @@ Only the primary signs tokens.  If a remote server loses its connection to the p
 
 - When a job finishes, fails or is aborted, its server deletes the job's directory.  Retries reuse the files until the last attempt.
 - If the daemon crashes or is killed, the files stay until the next start, when the server deletes the files of all jobs that did not survive.  Detached jobs that are still running keep theirs, and receive new tokens again.  A left-behind token expires within an hour.
+- A job with an identity that is waiting to start (a multiplex stagger or a retry delay) when its server shuts down is dropped, and an error is logged.  Cronicle saves other waiting jobs to its queue directory at shutdown and starts them after the restart, but it does not accept a job with an identity from that directory: any process that can write there could otherwise ask the primary to sign a token for claims of its choice.
 - Tokens never appear in job logs, in the daemon logs, in the job records in storage, or in the job object sent to Plugins.  Only the path of the token file is passed to the job.
 
 ## Google Cloud
