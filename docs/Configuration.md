@@ -192,6 +192,8 @@ This can be a partial path, relative to the Cronicle base directory (`/opt/croni
 
 The level of verbosity in the debug logs.  It ranges from `1` (very quiet) to `10` (extremely loud).  The default value is `9`.
 
+At level `10` the whole configuration is logged on startup, and at level `9` the configuration and each override from `CRONICLE_*` environment variables or the overrides file named by `config_overrides_file` whenever the configuration is reloaded.  Values of keys whose name ends in `secret`, `password`, `pass`, `passwd`, `passphrase`, `token` or `credentials`, or in `secret_key`, `api_key`, `access_key`, `private_key`, `secretAccessKey` or `accessKeyId`, are logged as `(redacted)`, also inside an object or array value of an override.  The file paths in `User.email_templates` and in a `GOOGLE_APPLICATION_CREDENTIALS` key (such as in [job_env](#job_env)) are logged as they are.  Other values, including a secret kept under a key with another name, are logged as they are too.  The Redis, RedisCluster, Hybrid and SQLite storage engines log their own configuration, a Redis `password` included, through their own logger at level `2`, which this masking does not cover.
+
 ### maintenance
 
 Cronicle needs to run storage maintenance once per day, which generally involves deleting expired records and trimming lists which have grown too large.  This only runs on the primary server, and typically only takes a few seconds, depending on the number of events you have.  The application is still usable during this time, but UI performance may be slightly impacted.
@@ -239,6 +241,8 @@ For multi-server clusters, this specifies how long to wait after receiving a pin
 For multi-server clusters, this specifies the maximum clock difference allowed when one Cronicle server authenticates with another.  The default value is `60` seconds.  All servers in the cluster should use clocks synchronized by NTP or a similar service.
 
 If your environment has unavoidable clock skew, you can increase this value to allow servers to authenticate across a wider time difference.  Keep the value as small as your environment permits, because a larger window also increases the time during which a captured authentication packet may be accepted.
+
+The same window applies when a primary server asks another one whether it can join the cluster, after a server is added by hand with **Add Server**.  That request is signed with a token of its own, which does not authenticate a cluster connection on any server.  The primary server never signs it with a connection token, because every server sharing the secret key would accept that token from whoever answered the request.  So it cannot add a server running Cronicle v1, which only accepts a connection token there: upgrade such a server to Cronice first.  Authentication tokens are compared in constant time.
 
 Each server also rejects reuse of a previously accepted cluster authentication token.  Used tokens are kept in memory until one minute past the token's timestamp plus this window, and expired entries are cleaned up once per minute.  This cache survives socket disconnections but is cleared when the server process restarts.  It only prevents reuse on the server that accepted the token; it does not encrypt cluster traffic or prevent an attacker from using a captured token first.
 
