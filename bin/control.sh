@@ -24,8 +24,11 @@ PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/usr/sbin:/sbin:/usr/local/sbin
 # the name of your binary
 NAME="Cronicle Server"
 #
+# this script with symlinks resolved, also for calling itself after the cd below
+SELF="$(readlink -f "$0")"
+#
 # home directory
-HOMEDIR="$(dirname "$(cd -- "$(dirname "$(readlink -f "$0")")" && (pwd -P 2>/dev/null || pwd))")"
+HOMEDIR="$(dirname "$(cd -- "$(dirname "$SELF")" && (pwd -P 2>/dev/null || pwd))")"
 cd $HOMEDIR
 #
 # the path to your binary, including options if necessary
@@ -102,10 +105,10 @@ do
 		fi
 	;;
 	restart)
-		$0 stop start
+		"$SELF" stop start
 	;;
 	cycle)
-		$0 stop start
+		"$SELF" stop start
 	;;
 	status)
 		echo "$ARG: $STATUS"
@@ -132,14 +135,18 @@ do
 	;;
 	import)
 		if [ $RUNNING -eq 1 ]; then
-			$0 stop
+			"$SELF" stop
 		fi
 		node $HOMEDIR/bin/storage-cli.js "$@"
 		exit
 	;;
 	upgrade)
-		node $HOMEDIR/bin/install.js $2 || exit 1
-		exit
+		# the upstream installer would replace this fork with upstream Cronicle
+		echo "$0 $ARG: Not supported, this command would install upstream Cronicle over Cronice." >&2
+		echo "To update Cronice, stop it and run in $HOMEDIR:" >&2
+		echo "  git checkout sample_conf/config.json && git pull && npm install && node bin/build.js dist" >&2
+		echo "then start it again. See README.md for details." >&2
+		exit 2
 	;;
 	migrate)
 		node $HOMEDIR/bin/storage-migrate.js $2 $3 $4
@@ -164,7 +171,7 @@ admin      - Creates new emergency admin account (specify user / pass).
 export     - Exports data to specified file.
 import     - Imports data from specified file.
 jwks       - Prints the public workload identity keys (JWKS).
-upgrade    - Upgrades $NAME to the latest stable (or specify version).
+upgrade    - Prints how to update Cronice (does not install anything).
 migrate    - Migrate storage data to another location.
 version    - Outputs the current $NAME package version.
 help       - Displays this screen.
