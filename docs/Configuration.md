@@ -333,7 +333,7 @@ Job log file size limits can also be customized in the UI per each category and/
 
 ### job_env
 
-Place any key/value pairs you want into the `job_env` object, and they will become environment variables passed to all job processes, as they are spawned.  Note that these can be overridden by event parameters with the same names.  The `job_env` can be thought of as a way to specify universal default environment variables for all your jobs.  Example:
+Place any key/value pairs you want into the `job_env` object, and they will become environment variables passed to all job processes, as they are spawned.  Note that these can be overridden by event parameters with the same names.  The `job_env` can be thought of as a way to specify universal default environment variables for all your jobs.  Jobs do not inherit the `CRONICLE_` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so put any `CRONICLE_` variable that jobs need here.  Example:
 
 ```js
 "job_env": {
@@ -801,7 +801,7 @@ Keep the client secret in the configuration file (readable only by the Cronicle 
 CRONICLE_oidc__client_secret=YOUR_CLIENT_SECRET
 ```
 
-The secret is never written to storage and never sent to the browser.  Providers that register Cronicle as a public client (PKCE only) do not need a secret.  When the provider lists `client_secret_basic`, or no methods at all, the secret is sent in the `Authorization` header, otherwise as `client_secret_post`.
+The secret is never written to storage and never sent to the browser.  Jobs do not inherit the `CRONICLE_*` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so they do not see a secret passed this way either.  Providers that register Cronicle as a public client (PKCE only) do not need a secret.  When the provider lists `client_secret_basic`, or no methods at all, the secret is sent in the `Authorization` header, otherwise as `client_secret_post`.
 
 ### Google Cloud Console
 
