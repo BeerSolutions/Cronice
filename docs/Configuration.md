@@ -240,6 +240,8 @@ For multi-server clusters, this specifies the maximum clock difference allowed w
 
 If your environment has unavoidable clock skew, you can increase this value to allow servers to authenticate across a wider time difference.  Keep the value as small as your environment permits, because a larger window also increases the time during which a captured authentication packet may be accepted.
 
+The same window applies when a primary server asks another one whether it can join the cluster, after a server is added by hand with **Add Server**.  That request is signed with a token of its own, which does not authenticate a cluster connection on any server.  The primary server never signs it with a connection token, because every server sharing the secret key would accept that token from whoever answered the request.  So it cannot add a server running Cronicle v1, which only accepts a connection token there: upgrade such a server to Cronice first.  Authentication tokens are compared in constant time.
+
 Each server also rejects reuse of a previously accepted cluster authentication token.  Used tokens are kept in memory until one minute past the token's timestamp plus this window, and expired entries are cleaned up once per minute.  This cache survives socket disconnections but is cleared when the server process restarts.  It only prevents reuse on the server that accepted the token; it does not encrypt cluster traffic or prevent an attacker from using a captured token first.
 
 ### udp_broadcast_port
