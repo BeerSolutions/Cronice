@@ -260,7 +260,7 @@ var storage = new StandaloneStorage(config.Storage, function(err) {
 			// Usage: ./storage-cli.js jwks > jwks.json
 			storage.get( 'global/identity_keys', function(err, set) {
 				if (err) {
-					print( "ERROR: No workload identity keys found.  Start Cronicle once to create them.\n" );
+					warn( "ERROR: No workload identity keys found.  Start Cronicle once to create them.\n" );
 					process.exit(1);
 				}
 				var IdentityToken = require('../lib/identity-token.js');
