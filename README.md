@@ -85,6 +85,8 @@ A few things behave differently from Cronicle v1:
 - `control.sh upgrade` no longer installs anything, it prints the update steps above.
 - Node.js 22.12.0 or later is required.
 
+The jobs of an event with a [workload identity](docs/WorkloadIdentity.md) cannot run as the user that Cronice runs as. When upgrading from an earlier Cronice version, events that have an identity on a Plugin without a user of its own (such as the default Shell Script Plugin) keep their settings, but their jobs fail with a `Workload Identity Error` until you set **Run as User (UID)** of the Plugin to a dedicated system account. Jobs of events without an identity cannot run as that user either: when such events share a user with events that have an identity, neither kind of job starts until you move one kind to another Plugin and user. See [Job User](docs/WorkloadIdentity.md#job-user) for the steps.
+
 Back up your data first, and stop Cronicle before starting Cronice on the same storage. Going back to Cronicle afterwards is not tested.
 
 ## License

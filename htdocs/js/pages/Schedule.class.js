@@ -1183,6 +1183,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 				field( 'azure', 'Client ID:', text('client_id', 40, '00000000-0000-0000-0000-000000000000', value('client_id')) ) + 
 				field( 'azure', 'Tenant ID:', text('tenant_id', 40, '00000000-0000-0000-0000-000000000000', value('tenant_id')) ) + 
 				field( 'raw,aws,azure', 'Audience:', text('audience', 50, 'Default for AWS and Azure', audience) ) + 
+				'<div id="d_ee_identity_user" style="margin-bottom:10px;' + (this.get_identity_user_warning(provider) ? '' : 'display:none;') + '">' + this.get_identity_user_warning(provider) + '</div>' + 
 				(app.isAdmin() ? '' : '<div class="caption" style="margin-bottom:10px;">Only administrators can change the workload identity.</div>') + 
 			'</fieldset>'
 		);
@@ -1200,6 +1201,22 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		$('div.identity_field').each( function() {
 			$(this).toggle( $(this).attr('data-providers').split(',').indexOf(provider) > -1 );
 		} );
+		this.update_identity_user_warning();
+	},
+	
+	get_identity_user_warning: function(provider) {
+		// Jobs with an identity cannot run as the daemon's user.  Only the server knows
+		// which user a Plugin's UID resolves to, so the editor warns about an empty one.
+		var plugin = this.event.plugin ? find_object( app.plugins, { id: this.event.plugin } ) : null;
+		if ((provider == 'none') || !plugin || plugin.uid) return '';
+		return '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Warning</span> ' + 
+			"Jobs with a workload identity cannot run as the user that Cronicle runs as. Set 'Run as User (UID)' of Plugin '" + encode_entities(plugin.title) + "' to a dedicated system account, or choose another Plugin.";
+	},
+	
+	update_identity_user_warning: function() {
+		// show or hide the warning for the selected provider and Plugin
+		var html = this.get_identity_user_warning( $('#fe_ee_identity_provider').val() );
+		$('#d_ee_identity_user').html( html ).toggle( !!html );
 	},
 	
 	get_identity_form_json: function(event, quiet) {
@@ -1841,6 +1858,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}
 		
 		this.refresh_plugin_params();
+		this.update_identity_user_warning();
 	},
 	
 	get_plugin_params_html: function() {
