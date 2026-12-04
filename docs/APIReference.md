@@ -27,8 +27,10 @@
 		+ [update_master_state](#update_master_state)
 		+ [get_identity_keys](#get_identity_keys)
 		+ [rotate_identity_keys](#rotate_identity_keys)
+		+ [get_release_status](#get_release_status)
 	* [Event Data Format](#event-data-format)
 		+ [Event Timing Object](#event-timing-object)
+		+ [Event Release Object](#event-release-object)
 
 # API Reference
 
@@ -920,6 +922,41 @@ In addition to the [Standard Response Format](APIReference.md#standard-response-
 ```
 
 This rotates the [Workload Identity](WorkloadIdentity.md#rotating-keys) signing keys: the next key starts signing tokens, the current key is retired, and a new next key is created.  It requires an administrator account or an API Key with the `admin` privilege.  Send it as an HTTP POST.  The API accepts no parameters, and the response has the same format as [get_identity_keys](#get_identity_keys).  If you upload the JWKS to a provider, upload it again after every rotation.
+
+### get_release_status
+
+```
+/api/app/get_release_status/v1
+```
+
+This fetches the outcome of the last check of an event's [release source](Releases.md).  Both HTTP GET (query string) or HTTP POST (JSON data) are acceptable.  Parameters:
+
+| Parameter Name | Description |
+|----------------|-------------|
+| `id` | The ID of the event. |
+
+Example response:
+
+```js
+{
+	"code": 0,
+	"enabled": 1,
+	"status": {
+		"repo": "my-org/my-app",
+		"asset_pattern": "my-app-{version}.tar.gz",
+		"version": "1.4.2",
+		"tag": "v1.4.2",
+		"asset_name": "my-app-1.4.2.tar.gz",
+		"verified": true,
+		"installed": 1764770000,
+		"checked": 1764770300,
+		"error": ""
+	}
+}
+```
+
+`enabled` tells whether release sources are enabled on the server.  `status` is `null` when the event has no release source.  `repo` and `asset_pattern` name the source of the event.  `version` is the current version on disk when this source installed it, and empty otherwise (a version that another source left in the directory is not shown), `verified` tells whether the installed asset had a matching `.sha256`, `installed` and `checked` are Epoch seconds, and `error` describes the last failed check.
+
 ## Event Data Format
 
 Here are descriptions of all the properties in the event object, which is common in many API calls:
@@ -954,6 +991,7 @@ Here are descriptions of all the properties in the event object, which is common
 | `plugin` | String | The ID of the Plugin which will run jobs for the event. See [Plugins Tab](WebUI.md#plugins-tab). |
 | `queue` | Boolean | Allow jobs to be queued up when they can't run immediately. See [Allow Queued Jobs](WebUI.md#allow-queued-jobs). |
 | `queue_max` | Number | Maximum queue length, when `queue` is enabled. See [Allow Queued Jobs](WebUI.md#allow-queued-jobs). |
+| `release` | Object | Optional release source: a GitHub repository whose newest release is kept unpacked for the event's jobs.  See [Event Release Object](APIReference.md#event-release-object) below. |
 | `retries` | Number | The number of retries to allow before reporting an error. See [Event Retries](WebUI.md#event-retries). |
 | `retry_delay` | Number | Optional delay between retries, in seconds. See [Event Retries](WebUI.md#event-retries). |
 | `stagger` | Number | If [Multiplexing](WebUI.md#multiplexing) is enabled, this specifies the number of seconds to wait between job launches. |
@@ -964,6 +1002,28 @@ Here are descriptions of all the properties in the event object, which is common
 | `title` | String | A display name for the event, shown on the [Schedule Tab](WebUI.md#schedule-tab) as well as in reports and e-mails. |
 | `username` | String | The username of the user who originally created the event (if created in the UI). |
 | `web_hook` | String | An optional URL to hit for the start and end of each job. See [Event Web Hook](WebUI.md#event-web-hook). |
+
+### Event Release Object
+
+The optional `release` object attaches a [release source](Releases.md) to an event.  All properties are required, and no others are allowed:
+
+| Property | Description |
+|----------|-------------|
+| `provider` | Always `github`. |
+| `repo` | The repository, as `owner/name`. |
+| `asset` | Asset file name pattern ending in `.tar.gz` or `.tgz`, with `*`, `?` and at most one `{version}`. |
+| `slug` | Name of the release directory under the configured base directory: 1-64 lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit. |
+
+```js
+"release": {
+	"provider": "github",
+	"repo": "my-org/my-app",
+	"asset": "my-app-{version}.tar.gz",
+	"slug": "my-app"
+}
+```
+
+Set `release` to an empty string to remove the source.  Jobs of the event get `CRONICLE_RELEASE_DIR` and `CRONICLE_RELEASE_VERSION` in their environment.
 
 ### Event Timing Object
 
