@@ -353,7 +353,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}
 		else if (config.prompt_before_run) {
 			// show prompt before running
-			var msg = 'Are you sure you want to run the event "' + event.title + '" now?';
+			var msg = 'Are you sure you want to run the event "' + encode_text(event.title) + '" now?';
 			app.confirm( 'Run Event Now', msg, "Run", function(result) {
 				if (!result) return;
 				Dialog.hide();
@@ -409,7 +409,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		var jobs = find_objects( app.activeJobs, { event: event.id } );
 		if (jobs.length) return app.doError("Sorry, you cannot delete an event that has active jobs running.");
 		
-		var msg = "Are you sure you want to delete the event <b>"+event.title+"</b>?";
+		var msg = "Are you sure you want to delete the event <b>"+encode_text(event.title)+"</b>?";
 		
 		if (event.queue && app.eventQueue[event.id]) {
 			msg += "  The event's job queue will also be flushed.";
@@ -588,7 +588,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		html += '<div style="padding:20px;">';
 			html += '<div class="subtitle">';
-				html += 'Editing Event &ldquo;' + event.title + '&rdquo;';
+				html += 'Editing Event &ldquo;' + encode_text(event.title) + '&rdquo;';
 				html += '<div class="subtitle_widget" style="margin-left:5px;"><a href="#History?sub=event_history&id='+event.id+'"><i class="fa-solid fa-circle-arrow-right">&nbsp;</i><b>Jump to History</b></a></div>';
 				html += '<div class="subtitle_widget"><a href="#History?sub=event_stats&id='+event.id+'"><i class="fa-solid fa-circle-arrow-right">&nbsp;</i><b>Jump to Stats</b></a></div>';
 				html += '<div class="clear"></div>';
@@ -727,7 +727,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		// if the event was disabled and there are running jobs, ask user to abort them
 		if (this.old_event.enabled && !event.enabled && jobs.length) {
-			app.confirm( '<span style="color:red">Abort Jobs</span>', "There " + ((jobs.length != 1) ? 'are' : 'is') + " currently still " + jobs.length + " active " + pluralize('job', jobs.length) + " using the disabled event <b>"+event.title+"</b>.  Do you want to abort " + ((jobs.length != 1) ? 'these' : 'it') + " now?", "Abort", function(result) {
+			app.confirm( '<span style="color:red">Abort Jobs</span>', "There " + ((jobs.length != 1) ? 'are' : 'is') + " currently still " + jobs.length + " active " + pluralize('job', jobs.length) + " using the disabled event <b>"+encode_text(event.title)+"</b>.  Do you want to abort " + ((jobs.length != 1) ? 'these' : 'it') + " now?", "Abort", function(result) {
 				if (result) {
 					app.showProgress( 1.0, "Aborting " + pluralize('Job', jobs.length) + "..." );
 					app.api.post( 'app/abort_jobs', { event: event.id }, function(resp) {
@@ -1024,15 +1024,16 @@ Class.subclass( Page.Base, "Page.Schedule", {
 				return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 			} );
 			
+			var event_menu = this.getEventMenuItems(sorted_events);
 			var chain_expanded = !!(event.chain || event.chain_error);
 			html += get_form_table_row( 'Chain Reaction', 
 				'<div style="font-size:13px;'+(chain_expanded ? 'display:none;' : '')+'"><span class="link addme" onMouseUp="$P().expand_fieldset($(this))"><i class="fa-regular fa-square-plus">&nbsp;</i>Chain Options</span></div>' + 
 				'<fieldset style="padding:10px 10px 0 10px; margin-bottom:5px;'+(chain_expanded ? '' : 'display:none;')+'"><legend class="link addme" onMouseUp="$P().collapse_fieldset($(this))"><i class="fa-regular fa-square-minus">&nbsp;</i>Chain Options</legend>' + 
 					'<div class="plugin_params_label">Run Event on Success:</div>' + 
-					'<div class="plugin_params_content"><select id="fe_ee_chain" style="width:90%; margin-left:10px; font-size:12px;"><option value="">(None)</option>' + render_menu_options( sorted_events, event.chain, false ) + '</select></div>' + 
+					'<div class="plugin_params_content"><select id="fe_ee_chain" style="width:90%; margin-left:10px; font-size:12px;"><option value="">(None)</option>' + render_menu_options( event_menu, event.chain, false ) + '</select></div>' + 
 					
 					'<div class="plugin_params_label">Run Event on Failure:</div>' + 
-					'<div class="plugin_params_content"><select id="fe_ee_chain_error" style="width:90%; margin-left:10px; font-size:12px;"><option value="">(None)</option>' + render_menu_options( sorted_events, event.chain_error, false ) + '</select></div>' + 
+					'<div class="plugin_params_content"><select id="fe_ee_chain_error" style="width:90%; margin-left:10px; font-size:12px;"><option value="">(None)</option>' + render_menu_options( event_menu, event.chain_error, false ) + '</select></div>' + 
 					
 				'</fieldset>'
 			);
