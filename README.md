@@ -48,7 +48,7 @@ bin/control.sh start
 
 Open `http://YOUR_SERVER_HOSTNAME:3012/` and sign in with the user `admin` and password `admin`. Change the password right away.
 
-Do not use the installer script or `control.sh upgrade` from the Cronicle documentation: both download upstream Cronicle, not this fork. To update a Cronice install, stop the service, run `git checkout sample_conf/config.json` (the build writes a generated `secret_key` into it), then `git pull`, `npm install` and `node bin/build.js dist`, and start it again. `npm install` also registers the boot service via `pixl-boot`; add `--ignore-scripts` if you do not want that.
+Do not use the installer script from the Cronicle documentation: it downloads upstream Cronicle, not this fork (`control.sh upgrade`, which did the same, now only prints the update steps). To update a Cronice install, stop the service, run `git checkout sample_conf/config.json` (the build writes a generated `secret_key` into it), then `git pull`, `npm install` and `node bin/build.js dist`, and start it again. `npm install` also registers the boot service via `pixl-boot`; add `--ignore-scripts` if you do not want that.
 
 Cronice has no tagged releases of its own yet; the `v0.9.x` tags in the repository come from upstream.
 
