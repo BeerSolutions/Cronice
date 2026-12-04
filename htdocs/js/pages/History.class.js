@@ -43,7 +43,7 @@ Class.subclass( Page.Base, "Page.History", {
 			var sorted_events = app.schedule.sort( function(a, b) {
 				return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 			} );
-			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_hist_event" class="subtitle_menu" onChange="$P().jump_to_event_history()"><option value="">Filter by Event</option>' + render_menu_options( sorted_events, '', false ) + '</select></div>';
+			html += '<div class="subtitle_widget"><i class="fa-solid fa-chevron-down">&nbsp;</i><select id="fe_hist_event" class="subtitle_menu" onChange="$P().jump_to_event_history()"><option value="">Filter by Event</option>' + render_menu_options( this.getEventMenuItems(sorted_events), '', false ) + '</select></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -666,7 +666,7 @@ Class.subclass( Page.Base, "Page.History", {
 		var cols = ['Job ID', 'Hostname', 'Result', 'Start Date/Time', 'Elapsed Time', 'Avg CPU', 'Avg Mem'];
 		
 		html += '<div class="subtitle">';
-			html += 'Event History: ' + event.title;
+			html += 'Event History: ' + encode_text(event.title);
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		

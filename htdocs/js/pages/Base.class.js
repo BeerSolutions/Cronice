@@ -63,6 +63,13 @@ Class.subclass( Page, "Page.Base", {
 		return '<div style="white-space:nowrap;"><i class="fa-solid fa-chart-pie">&nbsp;</i>' + nice_id + '</div>';
 	},
 	
+	getEventMenuItems: function(events) {
+		// render_menu_options puts titles into the page as HTML, and users who may edit events choose them
+		return events.map( function(event) {
+			return { id: event.id, title: encode_text(event.title) };
+		} );
+	},
+	
 	getNiceEvent: function(title, width, bold) {
 		// users who may edit events choose the title, and jobs keep the one they started with
 		if (!width) width = 500;
