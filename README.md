@@ -91,6 +91,8 @@ A few things behave differently from Cronicle v1:
 
 The jobs of an event with a [workload identity](docs/WorkloadIdentity.md) cannot run as the user that Cronice runs as. When upgrading from an earlier Cronice version, events that have an identity on a Plugin without a user of its own (such as the default Shell Script Plugin) keep their settings, but their jobs fail with a `Workload Identity Error` until you set **Run as User (UID)** of the Plugin to a dedicated system account. Jobs of events without an identity cannot run as that user either: when such events share a user with events that have an identity, neither kind of job starts until you move one kind to another Plugin and user. See [Job User](docs/WorkloadIdentity.md#job-user) for the steps.
 
+The name in the header and title of the web UI is `client.name` in `conf/config.json`. A configuration copied from Cronicle v1 has `"name": "Cronicle"` there, so change it to `"Cronice"` to show the new name. Downloaded job logs are named `Cronice-Job-Log-<id>.txt` (`Cronice-Partial-Job-Log-<id>.txt` while the job runs).
+
 Back up your data first, and stop Cronicle before starting Cronice on the same storage. Going back to Cronicle afterwards is not tested.
 
 ## License
