@@ -35,7 +35,7 @@ Here are all the accepted commands:
 | `admin` | Creates new emergency admin account (specify user / pass). See [Recover Admin Access](CommandLine.md#recover-admin-access). |
 | `export` | Exports data to specified file. See [Data Import and Export](CommandLine.md#data-import-and-export). |
 | `import` | Imports data from specified file. See [Data Import and Export](CommandLine.md#data-import-and-export). |
-| `upgrade` | Upgrades Cronicle to the latest stable (or specify version). See [Upgrading Cronicle](CommandLine.md#upgrading-cronicle). |
+| `upgrade` | Prints how to update Cronice, without installing anything. See [Upgrading Cronicle](CommandLine.md#upgrading-cronicle). |
 | `version` | Outputs the current Cronicle package version and exits. |
 | `help` | Displays a list of available commands and exits. |
 
@@ -139,25 +139,19 @@ npm run boot
 
 ## Upgrading Cronicle
 
-To upgrade Cronicle, you can use the built-in `upgrade` command:
+Cronice is updated from its git repository.  The `upgrade` command of Cronicle v1 downloaded upstream Cronicle, which would replace this fork, so in Cronice it only prints the steps below and exits with code `2`:
 
 ```
-/opt/cronicle/bin/control.sh upgrade
+cd /opt/cronicle
+bin/control.sh stop
+git checkout sample_conf/config.json
+git pull
+npm install
+node bin/build.js dist
+bin/control.sh start
 ```
 
-This will upgrade the app and all dependencies to the latest stable release, if a new one is available.  It will not affect your data storage, users, or configuration settings.  All those will be preserved and imported to the new version.  For multi-server clusters, you'll need to repeat this command on each server.
-
-Alternately, you can specify the exact version you want to upgrade (or downgrade) to:
-
-```
-/opt/cronicle/bin/control.sh upgrade 1.0.4
-```
-
-If you upgrade to the `HEAD` version, this will grab the very latest from GitHub.  Note that this is primarily for developers or beta-testers, and is likely going to contain bugs.  Use at your own risk:
-
-```
-/opt/cronicle/bin/control.sh upgrade HEAD
-```
+The build writes a generated `secret_key` into `sample_conf/config.json`, hence the `git checkout` before pulling.  `npm install` also registers the boot service via `pixl-boot`; add `--ignore-scripts` if you do not want that.  Updating does not affect your data storage, users, or configuration settings.  For multi-server clusters, you'll need to repeat these steps on each server.
 
 ## Data Import and Export
 
