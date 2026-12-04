@@ -10,6 +10,35 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		empty: app.chart_theme_colors.light.empty
 	},
 	
+	// A custom data table may name a function to format the values of a column (table.filters) or
+	// of a cell ("filter:name(value)").  The job output picks the name, so only these may be used.
+	table_filters: [
+		'commify', 'short_float', 'ucfirst', 'get_text_from_bytes', 'get_text_from_seconds',
+		'get_text_from_seconds_round', 'get_nice_date', 'get_nice_time', 'get_nice_date_time', 'get_short_date_time'
+	],
+	
+	getTableFilter: function(name) {
+		// get the formatting function of a custom data table, if it is one of table_filters
+		if ((typeof(name) != 'string') || (this.table_filters.indexOf(name) == -1)) return null;
+		var func = window[name];
+		if (typeof(func) != 'function') return null;
+		return function(value) {
+			// a value of the wrong type may make the function throw, so show it as is then
+			try { return func(value); }
+			catch (err) { return value; }
+		};
+	},
+	
+	getNiceJobSource: function(job) {
+		// whoever started a job may choose its source text, and older versions copied it from the Event
+		var source = text_value(job.source || 'Scheduler');
+		var nice_source = encode_text(source);
+		if (source.match(/Chain Reaction/) && job.source_job) {
+			nice_source = '<a href="#JobDetails?id=' + encodeURIComponent(text_value(job.source_job)) + '">' + nice_source + '</a>';
+		}
+		return nice_source;
+	},
+	
 	onInit: function() {
 		// called once at page load
 		// var html = '';
@@ -97,6 +126,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			icon = 'circle-check';
 		}
 		
+		// the job output (or an older version) may have left a description of another type
+		job.description = text_value(job.description);
 		if (!job.description && job.code) {
 			job.description = "Job failed with code: " + job.code;
 		}
@@ -221,7 +252,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			// if (event.id && !event.multiplex) html += '<div class="button mini" style="position:absolute; top:15px; left:100%; margin-left:-110px;" onMouseUp="$P().run_again()">Run Again</div>';
 			var nice_id = job.id;
 			// Job labels originate in plugin output and must be treated as plain text.
-			if (job.label) nice_id = encode_entities(job.label) + ' (' + job.id + ')';
+			if (job.label) nice_id = encode_text(job.label) + ' (' + job.id + ')';
 			
 			html += '<div style="float:left; width:25%;">';
 				html += '<div class="info_label">JOB ID</div>';
@@ -256,15 +287,12 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 				html += '<div class="info_label">EVENT TARGET</div>';
 				html += '<div class="info_value">';
 					if (group || event.target) html += this.getNiceGroup(group, event.target, col_width);
-					else if (job.nice_target) html += '<div class="ellip" style="max-width:'+col_width+'px;">' + job.nice_target + '</div>';
+					else if (job.nice_target) html += '<div class="ellip" style="max-width:'+col_width+'px;">' + encode_text(job.nice_target) + '</div>';
 					else html += '(None)';
 				html += '</div>';
 			html += '</div>';
 			
-			var nice_source = (job.source || 'Scheduler');
-			if (nice_source.match(/Chain Reaction/) && job.source_job) {
-				nice_source = '<a href="#JobDetails?id=' + job.source_job + '">' + nice_source + '</a>';
-			}
+			var nice_source = this.getNiceJobSource(job);
 			
 			html += '<div style="float:left; width:25%;">';
 				html += '<div class="info_label">JOB SOURCE</div>';
@@ -329,18 +357,18 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// custom data table
 		if (job.table && job.table.rows && job.table.rows.length) {
 			var table = job.table;
-			html += '<div class="subtitle" style="margin-top:15px;">' + encode_entities(table.title || 'Job Stats') + '</div>';
+			html += '<div class="subtitle" style="margin-top:15px;">' + encode_text(table.title || 'Job Stats') + '</div>';
 			html += '<table class="data_table" style="width:100%">';
 			
 			if (table.header && table.header.length) {
 				html += '<tr>';
 				for (var idx = 0, len = table.header.length; idx < len; idx++) {
-					html += '<th>' + encode_entities(table.header[idx]) + '</th>';
+					html += '<th>' + encode_text(table.header[idx]) + '</th>';
 				}
 				html += '</tr>';
 			}
 			
-			var filters = table.filters || [];
+			var filters = isa_array(table.filters) ? table.filters : [];
 			
 			for (var idx = 0, len = table.rows.length; idx < len; idx++) {
 				var row = table.rows[idx];
@@ -351,14 +379,14 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 						var col = row[idy];
 						html += '<td>';
 						if (typeof(col) != 'undefined') {
-							if (filters[idy] && window[filters[idy]]) html += encode_entities( window[filters[idy]](col) );
+							var filter = this.getTableFilter( filters[idy] );
+							if (filter) html += encode_text( filter(col) );
 							else if ((typeof(col) == 'string') && col.match(/^filter\:(\w+)\((.+)\)$/)) {
-								var filter = RegExp.$1;
 								var value = RegExp.$2;
-								if (window[filter]) html += encode_entities( window[filter](value) );
-								else html += encode_entities(value);
+								filter = this.getTableFilter( RegExp.$1 );
+								html += encode_text( filter ? filter(value) : value );
 							}
-							else html += encode_entities(col);
+							else html += encode_text(col);
 						}
 						html += '</td>';
 					} // foreach col
@@ -368,14 +396,14 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			} // foreach row
 			
 			html += '</table>';
-			if (table.caption) html += '<div class="caption" style="margin-top:4px; text-align:center;">' + encode_entities(table.caption) + '</div>';
+			if (table.caption) html += '<div class="caption" style="margin-top:4px; text-align:center;">' + encode_text(table.caption) + '</div>';
 		} // custom data table
 		
 		// custom html table
 		if (job.html) {
-			html += '<div class="subtitle" style="margin-top:15px;">' + encode_entities(job.html.title || 'Job Report') + '</div>';
+			html += '<div class="subtitle" style="margin-top:15px;">' + encode_text(job.html.title || 'Job Report') + '</div>';
 			html += '<div>' + job.html.content + '</div>'; // this was pre-sanitized on the server
-			if (job.html.caption) html += '<div class="caption" style="margin-top:4px; text-align:center;">' + encode_entities(job.html.caption) + '</div>';
+			if (job.html.caption) html += '<div class="caption" style="margin-top:4px; text-align:center;">' + encode_text(job.html.caption) + '</div>';
 		}
 		
 		// job log (IFRAME)
@@ -410,7 +438,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// arch perf chart
 		var suffix = ' sec';
 		var pscale = 1;
-		if (!job.perf) job.perf = { total: job.elapsed };
+		// perf is an object or a query string, anything else (job output) counts as none
+		if (!job.perf || ((typeof(job.perf) != 'string') && !isa_hash(job.perf))) job.perf = { total: job.elapsed };
 		if (!isa_hash(job.perf)) job.perf = parse_query_string( job.perf.replace(/\;/g, '&') );
 		
 		if (job.perf.scale) {
@@ -697,8 +726,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// check if watch is enabled on current live job
 		var watch_enabled = 0;
 		var email = app.user.email.toLowerCase();
-		if (email && job.notify_success && (job.notify_success.toLowerCase().indexOf(email) > -1)) watch_enabled++;
-		if (email && job.notify_fail && (job.notify_fail.toLowerCase().indexOf(email) > -1)) watch_enabled++;
+		if (email && (text_value(job.notify_success).toLowerCase().indexOf(email) > -1)) watch_enabled++;
+		if (email && (text_value(job.notify_fail).toLowerCase().indexOf(email) > -1)) watch_enabled++;
 		return (watch_enabled == 2);
 	},
 	
@@ -802,7 +831,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			// html += '<div class="button mini" style="position:absolute; top:15px; left:100%; margin-left:-110px;" onMouseUp="$P().abort_job()">Abort Job...</div>';
 			var nice_id = job.id;
 			// Job labels originate in plugin output and must be treated as plain text.
-			if (job.label) nice_id = encode_entities(job.label) + ' (' + job.id + ')';
+			if (job.label) nice_id = encode_text(job.label) + ' (' + job.id + ')';
 			
 			html += '<div style="float:left; width:25%;">';
 				html += '<div class="info_label">JOB ID</div>';
@@ -826,10 +855,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 				html += '<div class="info_value">' + this.getNiceGroup(group, event.target, col_width) + '</div>';
 			html += '</div>';
 			
-			var nice_source = (job.source || 'Scheduler');
-			if (nice_source.match(/Chain Reaction/) && job.source_job) {
-				nice_source = '<a href="#JobDetails?id=' + job.source_job + '">' + nice_source + '</a>';
-			}
+			var nice_source = this.getNiceJobSource(job);
 			
 			html += '<div style="float:left; width:25%;">';
 				html += '<div class="info_label">JOB SOURCE</div>';
