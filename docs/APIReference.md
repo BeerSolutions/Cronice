@@ -1011,7 +1011,7 @@ The optional `release` object attaches a [release source](Releases.md) to an eve
 |----------|-------------|
 | `provider` | Always `github`. |
 | `repo` | The repository, as `owner/name`. |
-| `asset` | Asset file name pattern ending in `.tar.gz` or `.tgz`, with `*`, `?` and at most one `{version}`. |
+| `asset` | Asset file name pattern ending in `.tar.gz` or `.tgz`, with `*` (once), `?` and at most one `{version}`. |
 | `slug` | Name of the release directory under the configured base directory: 1-64 lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit. |
 
 ```js
