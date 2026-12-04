@@ -61,7 +61,7 @@
 	},
 	
 	"client": {
-		"name": "Cronicle",
+		"name": "Cronice",
 		"debug": 1,
 		"default_password_type": "password",
 		"privilege_list": [

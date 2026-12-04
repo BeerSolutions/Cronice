@@ -1210,7 +1210,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		var plugin = this.event.plugin ? find_object( app.plugins, { id: this.event.plugin } ) : null;
 		if ((provider == 'none') || !plugin || plugin.uid) return '';
 		return '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Warning</span> ' + 
-			"Jobs with a workload identity cannot run as the user that Cronicle runs as. Set 'Run as User (UID)' of Plugin '" + encode_entities(plugin.title) + "' to a dedicated system account, or choose another Plugin.";
+			"Jobs with a workload identity cannot run as the user that Cronice runs as. Set 'Run as User (UID)' of Plugin '" + encode_entities(plugin.title) + "' to a dedicated system account, or choose another Plugin.";
 	},
 	
 	update_identity_user_warning: function() {
