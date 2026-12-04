@@ -353,7 +353,7 @@ Job log file size limits can also be customized in the UI per each category and/
 
 ### job_env
 
-Place any key/value pairs you want into the `job_env` object, and they will become environment variables passed to all job processes, as they are spawned.  Note that these can be overridden by event parameters with the same names.  The `job_env` can be thought of as a way to specify universal default environment variables for all your jobs.  Jobs do not inherit the `CRONICLE_` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so put any `CRONICLE_` variable that jobs need here.  Example:
+Place any key/value pairs you want into the `job_env` object, and they will become environment variables passed to all job processes, as they are spawned.  Note that these can be overridden by event parameters with the same names, except for the [reserved names](Plugins.md#reserved-parameter-ids), which a parameter cannot have.  The `job_env` can be thought of as a way to specify universal default environment variables for all your jobs.  Jobs do not inherit the `CRONICLE_` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so put any `CRONICLE_` variable that jobs need here.  Example:
 
 ```js
 "job_env": {

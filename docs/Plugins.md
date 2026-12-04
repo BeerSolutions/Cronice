@@ -19,6 +19,7 @@
 			- [Updating The Event](#updating-the-event)
 			- [Custom Job Labels](#custom-job-labels)
 		+ [Job Environment Variables](#job-environment-variables)
+			- [Reserved Parameter IDs](#reserved-parameter-ids)
 	* [Sample Node Plugin](#sample-node-plugin)
 	* [Sample Perl Plugin](#sample-perl-plugin)
 	* [Sample PHP Plugin](#sample-php-plugin)
@@ -393,15 +394,30 @@ When processes are spawned to run jobs, your Plugin executable is provided with 
 | `$JOB_TIMEZONE` | The timezone for interpreting the event timing settings. Needs to be an [IANA timezone string](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).  See [Event Timing](WebUI.md#event-timing). |
 | `$JOB_WEB_HOOK` | An optional URL to hit for the start and end of each job. See [Event Web Hook](WebUI.md#event-web-hook). |
 
-In addition, any [Plugin Parameters](WebUI.md#plugin-parameters) are also passed as environment variables.  The keys are converted to upper-case, as that seems to be the standard.  So for example, you can customize the `PATH` by declaring it as a Plugin Parameter:
+In addition, any [Plugin Parameters](WebUI.md#plugin-parameters) are also passed as environment variables.  The keys are converted to upper-case, as that seems to be the standard.  So for example, a Plugin Parameter with the ID `db_name` reaches the job as `$DB_NAME`.
 
-![Edit Plugin PATH Example](https://pixlcore.com/software/cronicle/screenshots-new/admin-plugin-edit-path.png)
+You can also include inline variables in the parameter value itself, using the syntax `$VARNAME`.  So for example, a value of `$HOME/reports` becomes the `reports` directory in the home directory of the job's user.  Write `\$VARNAME` to keep the text `$VARNAME` as it is.
 
-You can also include inline variables in the parameter value itself, using the syntax `$VARNAME`.  So for example, if you wanted to *append* to the current `PATH` instead of having to set it from scratch, you could:
+#### Reserved Parameter IDs
 
-![Edit Plugin PATH Inline Example](https://pixlcore.com/software/cronicle/screenshots-new/admin-plugin-edit-path-inline.png)
+Whoever runs an event may set the values of its Plugin Parameters (see [run_event](APIReference.md#run_event)), so a Parameter cannot set a variable that Cronicle sets for the job, or one that changes which code the job loads or how it runs.  A name is reserved when its value can make a program that jobs commonly run (a shell, the C library, a language runtime or package manager, git or ssh, an editor or pager, a cloud or container tool) run another program, load other code, or read a configuration file or directory whose settings can run commands, and when it picks the credentials of such a tool, where its traffic goes, or which certificates it trusts.  The upper case form of a Parameter ID must not be one of these names (`*` stands for any text):
 
-Please note that if you do overwrite the entire path, you must include the location of the Node.js `node` binary (typically in `/usr/bin` or `/usr/local/bin`).  Otherwise, things will not work well.
+| Names | Why |
+|-------|-----|
+| `CRONICLE`, `CRONICLE_*`, `JOB_*` | Set by Cronicle for the job (see above), and its [configuration overrides](CommandLine.md#environment-variables). |
+| `LD_*`, `DYLD_*`, `_RLD*`, `LDR_*`, `LIBPATH`, `SHLIB_PATH`, `GCONV_PATH`, `GETCONF_DIR`, `GLIBC_TUNABLES`, `MALLOC_*`, `LOCPATH`, `NLSPATH`, `PATH_LOCALE`, `TZDIR`, `TMPDIR`, `TMP`, `TEMP`, `HOSTALIASES`, `LOCALDOMAIN`, `RES_OPTIONS`, `RESOLV_HOST_CONF`, `NIS_PATH` | Dynamic linkers and the C library. |
+| `PATH`, `CDPATH`, `IFS`, `ENV`, `BASH_ENV`, `BASHOPTS`, `SHELLOPTS`, `PS4`, `GLOBIGNORE`, `FPATH`, `NULLCMD`, `READNULLCMD`, `ZDOTDIR`, `TMPPREFIX`, `SHELL`, `PROMPT_COMMAND` | Command lookup and shells. |
+| `HOME`, `XDG_*` | Home and configuration directories, where most tools read their settings (such as `~/.gitconfig`, `~/.ssh/config`, `~/.npmrc` or `~/.curlrc`). |
+| `TERMINFO`, `TERMINFO_DIRS`, `TERMPATH`, `TERMCAP` | Terminal databases. |
+| `EDITOR`, `VISUAL`, `PAGER`, `LESSOPEN`, `LESSCLOSE`, `MANPAGER`, `BROWSER`, `SUDO_EDITOR`, `SUDO_ASKPASS`, `SYSTEMD_EDITOR`, `SYSTEMD_PAGER` | Programs that other tools start. |
+| `NODE_OPTIONS`, `NODE_PATH`, `NODE_REPL_EXTERNAL_MODULE`, `NPM_CONFIG_*`, `YARN_*`, `COREPACK_*`, `PYTHON*`, `PIP_*`, `PERL*`, `RUBY*`, `GEM_HOME`, `GEM_PATH`, `BUNDLE_*`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS`, `JAVA_OPTS`, `JAVA_HOME`, `CLASSPATH`, `GRADLE_OPTS`, `GRADLE_USER_HOME`, `MAVEN_OPTS`, `DOTNET_*`, `CORECLR_*`, `COMPLUS_*`, `PHPRC`, `PHP_INI_SCAN_DIR`, `COMPOSER*`, `LUA_*`, `GOFLAGS`, `GOENV`, `GOROOT`, `GOPATH`, `GOBIN`, `GOCACHE`, `GOMODCACHE`, `GOTOOLCHAIN`, `GOPROXY`, `GONOPROXY`, `GOPRIVATE`, `GOSUMDB`, `GONOSUMDB`, `GONOSUMCHECK`, `GOINSECURE`, `GOVCS`, `CARGO_*`, `RUSTC`, `RUSTC_WRAPPER`, `RUSTC_WORKSPACE_WRAPPER`, `RUSTFLAGS`, `RUSTDOCFLAGS`, `RUSTUP_*`, `MAKEFLAGS`, `MFLAGS`, `GNUMAKEFLAGS`, `MAKEFILES` | Language runtimes, their package managers and build tools. |
+| `GIT_*`, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, `HGRCPATH`, `HGEDITOR`, `SVN_EDITOR`, `SVN_SSH`, `CURL_HOME`, `WGETRC`, `GNUPGHOME`, `PSQLRC`, `PSQL_*`, `MYSQL_HOME`, `KRB5_CONFIG*`, `KRB5_KTNAME`, `AUTHSTATE`, `VAR_ACE`, `USR_ACE`, `DLC_ACE` | Version control, remote shells and other tools. |
+| `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES`, `CLOUDSDK_*`, `AWS_CONFIG_FILE`, `AWS_SHARED_CREDENTIALS_FILE`, `AWS_WEB_IDENTITY_TOKEN_FILE`, `AWS_ROLE_ARN`, `AWS_ROLE_SESSION_NAME`, `AWS_CA_BUNDLE`, `AWS_ENDPOINT_URL*`, `AZURE_CONFIG_DIR`, `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_AUTHORITY_HOST`, `KUBECONFIG`, `KUBE_EDITOR`, `KUBECTL_EXTERNAL_DIFF`, `HELM_*`, `DOCKER_*`, `ANSIBLE_*`, `TF_CLI_CONFIG_FILE`, `TERRAFORM_CONFIG`, `TF_CLI_ARGS*`, `TF_PLUGIN_CACHE_DIR`, `TF_DATA_DIR` | Cloud, container and deployment tools, including the variables that Cronicle sets for a job with a [workload identity](WorkloadIdentity.md). |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `FTP_PROXY`, `ALL_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `SSLKEYLOGFILE`, `OPENSSL_*`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED` | Proxies and TLS. |
+
+The first rows follow the variables that the GNU C Library ignores for setuid programs and those that `sudo` removes from the environment of every command, plus `PATH`.  No list can name every variable of every program, so a Plugin that passes its parameters on to other programs should still treat their values as untrusted.  A Plugin with such a Parameter cannot be saved, and neither can one with a Parameter ID that is not a valid variable name: it must start with a letter or an underscore, followed by letters, digits or underscores.  A Plugin saved by an earlier version keeps a reserved Parameter, but its events cannot be saved with a value for it, and its jobs fail with a `Plugin Error` before the Plugin runs.  Its Parameters whose IDs start with a digit (which earlier versions allowed) still work, until the Plugin is saved again.
+
+To set one of these variables for jobs, use [job_env](Configuration.md#job_env), which applies to all jobs, or set it in the job itself, such as `export PATH="$PATH:/opt/tools/bin"` at the top of a Shell Script.
 
 ## Sample Node Plugin
 
