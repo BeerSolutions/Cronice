@@ -713,7 +713,7 @@ Here you can customize the following settings:
 | Option | Description |
 |--------|-------------|
 | **Working Directory** | This is the directory path to set as the [current working directory](https://en.wikipedia.org/wiki/Working_directory) when your jobs are launched.  It defaults to the Cronicle base directory (`/opt/cronicle`). |
-| **Run as User** | You can optionally run your jobs as another user by entering their UID here.  A username string is also acceptable (and recommended, as UIDs may differ between servers). |
+| **Run as User** | You can optionally run your jobs as another user by entering their UID here.  A username string is also acceptable (and recommended, as UIDs may differ between servers).  Plugins of events with a [workload identity](WorkloadIdentity.md#job-user) must run jobs as a user other than Cronicle's. |
 
 ### Servers Tab
 

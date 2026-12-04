@@ -92,7 +92,7 @@ Tokens signed with the old keys stop working at the provider as soon as it has t
 
 ## Event Configuration
 
-An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.
+An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.  The jobs of an event with an identity must run as a user of their own, set in its Plugin (see [Job User](#job-user)).
 
 ```js
 "identity": {
@@ -135,6 +135,29 @@ The identity gives cloud access to whatever the event runs.  Therefore:
 A chain reaction starts whichever event has the target ID when the source job ends, and passes it the `chain_data` of the job.  On an event without an identity, users with the `edit_events` privilege can change the Plugin, Plugin parameters and target, and after an administrator deletes an event, users with the `create_events` privilege can create a new event with the same ID.  Therefore chain jobs with an identity only to events that have an identity too.  Moving an event with an identity to another category is not restricted either: when the event has no web hook or notifications of its own, its jobs use those of the category, which only administrators can set.
 
 Data still reaches such a job from users who are not administrators: `post_data` and the other per-run overrides of [run_event](APIReference.md#run_event) (unless the user has `job_read_only`), and the `chain_data` of a source job in a chain reaction.  This is input to the script, not code, but a script that runs with cloud access should validate it like any untrusted input.
+
+### Job User
+
+The jobs of an event with an identity cannot run as the user that Cronicle runs as.  That user can read the token files of all jobs and the signing keys in storage, so a job running as that user could act with the identity of any event.  A job runs as the user in the **Run as User (UID)** setting of its Plugin (`uid`, a user name or number).  A Plugin without one, such as the default Shell Script Plugin, runs its jobs as Cronicle's user.
+
+Cronicle checks this in three places:
+
+- An event is saved with a new or changed identity, or with another Plugin while it has an identity, only if the Plugin's user is set and is not Cronicle's user on the primary server.  A user name that does not exist on the primary is accepted, because it may exist on the servers that run the job.
+- A Plugin used by events with an identity cannot be changed to Cronicle's user, or to no user.  The error lists those events.
+- Every server checks the user again when it starts a job, because the Plugin may have changed since the event was saved, and each server has its own users.  A job that would run as Cronicle's user fails with `Workload Identity Error: Jobs with a workload identity cannot run as the user that Cronicle runs as`, before its token file is written.  This applies to detached jobs too.
+
+Only root can start processes as another user, so Cronicle must run as root to run jobs with an identity.  To set up a user for them:
+
+1. Create a system account, for example `useradd --system --create-home cronicle-jobs`, on every server that runs these jobs.  Prefer a user name to a number, as numbers may differ between servers.  Jobs that run as the same user can read each other's token files, so events that must be isolated from each other need separate accounts and Plugins.
+2. Set **Run as User (UID)** of a Plugin to the account, for example in a copy of the Shell Script Plugin, and select that Plugin in the events.  The Event Editor warns when the selected Plugin has no user.
+3. Check that the account can run the job:
+	- The Plugin's command must be readable and executable for the account, and the working directory (the Plugin's **Working Directory**, or Cronicle's base directory) must be accessible.  A standard installation is readable by all users.
+	- Cronicle makes the job's log file writable for the job, and writes the token files for the job's user.  The job needs no access to Cronicle's queue directory: for a detached job, the helper process that writes to it keeps running as Cronicle's user.
+	- [Release directories](Releases.md) are readable by all users, and `CRONICLE_RELEASE_DIR` points to the job's own.
+	- The account's home directory becomes the job's `HOME`.  The Google Cloud CLI keeps its configuration there (`~/.config/gcloud`), so the account needs a writable home directory, or `CLOUDSDK_CONFIG` pointing to a writable directory.
+	- Everything else the script uses, such as data directories, sockets and tools, must be accessible to the account.
+
+Events that already have an identity on a Plugin without a user of its own, for example after an upgrade, keep their settings.  Their jobs fail with the error above until an administrator sets the Plugin's user or selects another Plugin.  Such events can still be edited, disabled, or have their identity removed.
 
 ## What the Job Receives
 
@@ -339,7 +362,7 @@ az ad app federated-credential create --id 00000000-0000-0000-0000-000000000000 
 ## Security Notes and Limitations
 
 - The private signing keys live in storage, next to user records and API keys.  Protect storage and its backups accordingly.  Anyone with the keys can sign tokens for any event.  With the Filesystem engine (also as the `docEngine` of the Hybrid engine), Cronicle sets the key file to mode `0600` whenever it writes it, and whenever the primary loads it, for example at startup after a restore from a backup.  The engine writes every record to a temporary file in `<base_dir>/_temp` first, with the default mode, and then renames it into the directory of the record.  So Cronicle also sets `_temp` and the directory of the key file to mode `0700`.  The directory of the key file holds no other records (unless the engine uses `raw_file_paths`), and the rest of storage keeps its modes.  Tools that write storage, such as [storage-cli](CommandLine.md#data-import-and-export), must therefore run as the daemon's user or as root, which is the default.  The SQLite engine keeps all records, keys included, in a single database file with the default mode, and other engines keep them outside the server.  Restrict access to those by their own means, for example `chmod 600` on the SQLite file.
-- Jobs that run as the daemon's user, which is the default for Plugins, can read the key file whatever its mode.  Run events that you do not trust with every identity under another user.
+- Jobs that run as the daemon's user, which is the default for Plugins, can read the key file and every token file whatever their modes.  Jobs with an identity cannot run as that user (see [Job User](#job-user)), but other jobs can, and as the daemon runs as root, they can read everything.  Give every Plugin whose events you do not trust with every identity a user of its own.
 - Every server in the cluster can read the private signing keys, because every server has full access to the shared storage.  Taking over **any** server, including a worker that never runs a job with an identity, therefore gives access to **all** identities, not only to the tokens of that server's jobs.  Cronicle cannot limit this in code: a server that reads storage can read every record in it, and any primary-eligible server must be able to sign tokens after a failover.  Treat the whole cluster as one trust boundary, and keep servers that must not reach your cloud resources in a separate Cronicle cluster with its own storage.
 - Remote servers receive the tokens of their own jobs from the primary over the server-to-server connection, which is plain HTTP unless both `https` and `https_force` are enabled (see [Web Server Configuration](Configuration.md#web-server-configuration)).  Anyone who can watch the traffic between the servers can capture tokens, each valid for up to an hour.  Enable `https` and `https_force` when jobs with an identity run on remote servers, or keep the cluster traffic on a trusted network.
 - Jobs that run as the same user can read each other's token files.  Run events with different identities as different users (the Plugin's user setting) when they must be isolated from each other.
