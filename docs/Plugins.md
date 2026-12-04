@@ -532,6 +532,8 @@ exit(0);
 
 Cronicle ships with a built-in "Shell Plugin", which you can use to execute arbitrary shell scripts.  Simply select the Shell Plugin from the [Edit Event Tab](WebUI.md#edit-event-tab), and enter your script.  This is an easy way to get up and running quickly, because you don't have to worry about reading or writing JSON.
 
+The Shell Plugin saves your script to a file in a new directory with a random name under the temporary directory of the job's user (`$TMPDIR`, or else `/tmp`), runs it from there and removes the directory when the job ends.  Only the job's user can read the directory and the script (mode `0700`).
+
 The Shell Plugin determines success or failure based on the [exit code](https://en.wikipedia.org/wiki/Exit_status) of your script.  This defaults to `0` representing success.  Meaning, if you want to trigger an error, exit with a non-zero status code, and make sure you print your error message to STDOUT or STDERR (both will be appended to your job's log file).  Example:
 
 ```sh
