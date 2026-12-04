@@ -23,9 +23,12 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		var func = window[name];
 		if (typeof(func) != 'function') return null;
 		return function(value) {
-			// a value of the wrong type may make the function throw, so show it as is then
-			try { return func(value); }
+			// a value of the wrong type may make the function throw, so show it as is then;
+			// the result is shown as text, so a space get_text_from_seconds writes as &nbsp; is a plain space
+			var result;
+			try { result = func(value); }
 			catch (err) { return value; }
+			return (typeof(result) == 'string') ? result.replace( /&nbsp;/g, ' ' ) : result;
 		};
 	},
 	
@@ -402,7 +405,10 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// custom html table
 		if (job.html) {
 			html += '<div class="subtitle" style="margin-top:15px;">' + encode_text(job.html.title || 'Job Report') + '</div>';
-			html += '<div>' + job.html.content + '</div>'; // this was pre-sanitized on the server
+			// pre-sanitized on the server; paint containment keeps any positioned content
+			// (a UI class, a custom sanitize_html_config, a job stored by an older release)
+			// inside this box, so the report cannot cover the rest of the page
+			html += '<div style="contain:paint; overflow-x:auto;">' + job.html.content + '</div>';
 			if (job.html.caption) html += '<div class="caption" style="margin-top:4px; text-align:center;">' + encode_text(job.html.caption) + '</div>';
 		}
 		

@@ -313,6 +313,8 @@ Here is an example HTML report.  Note that this has been expanded for documentat
 
 If your Plugin generates plain text instead of HTML, you can just wrap it in a `<pre>` block, which will preserve formatting such as whitespace.
 
+The server removes scripts, event handlers, and the tags and attributes that are not on its list of allowed ones (text, lists, tables, links and their `href` and `target`, and `class` on `div`, `pre` and `code`).  Inline `style` attributes are allowed on every tag, but keep only formatting: colors, fonts, text alignment and decoration, margins, padding, borders, `display`, and widths and heights.  Negative values, `url()` and expressions are removed, as are properties such as `position`, `z-index`, `transform` and `float`.  The report is drawn in a box of its own, so nothing in it can cover the rest of the Job Details page.
+
 #### Updating The Event
 
 **Note:** As of Cronicle v0.9.111, this feature requires a `allow_event_updates_from_jobs` configuration property be added to the `config.json` file, and set to `true`.
