@@ -11,11 +11,15 @@ var path = require('path');
 var sqparse = require('shell-quote').parse;
 var JSONStream = require('pixl-json-stream');
 var Tools = require('pixl-tools');
+var ProcessGroup = require('../lib/process-group.js');
 
 var args = process.argv.slice(-2);
 if (!args[1] || !args[1].match(/\.json$/)) {
 	throw new Error("Usage: ./run-detached.js detached /PATH/TO/JSON/FILE.json");
 }
+
+// whether we lead our process group, as Cronicle starts us
+var leads_group = ProcessGroup.leadsGroup();
 
 var job_file = args[1];
 var job_data = require( job_file );
@@ -41,6 +45,10 @@ var child = cp.spawn( child_cmd, child_args, child_opts );
 var updates = { detached_pid: child.pid };
 var kill_timer = null;
 var update_timer = null;
+var plugin_exited = false;
+var group_termed = false;
+var group_deadline = false;
+var group_timer = null;
 
 var cstream = new JSONStream( child.stdout, child.stdin );
 cstream.recordRegExp = /^\s*\{.+\}\s*$/;
@@ -80,7 +88,7 @@ child.on('error', function (err) {
 
 child.on('exit', function (code, signal) {
 	// child exited
-	if (kill_timer) clearTimeout(kill_timer);
+	plugin_exited = true;
 	if (update_timer) clearTimeout(update_timer);
 	
 	code = (code || signal || 0);
@@ -92,13 +100,41 @@ child.on('exit', function (code, signal) {
 	updates.action = "detachedJobUpdate";
 	updates.id = job.id;
 	updates.complete = 1;
+	
+	end_job();
+} );
+
+// The job ends when the plugin has exited.  After a signal, while we lead the group, it
+// ends once every other process in the group has exited too, or when the kill timer has
+// come, which ends them with SIGKILL.  So nothing the job started outlives it, even when
+// a signal was sent to our PID alone.
+var end_job = function() {
+	if (group_timer) clearTimeout(group_timer);
+	
+	// without /proc we cannot tell whether others are left, so end the group right away
+	var members = (kill_timer && leads_group) ? ProcessGroup.countMembers( process.pid, process.pid ) : { live: 0 };
+	var others = !members || (members.live > 0);
+	if (others && members && !group_deadline) {
+		// the rest of the group gets SIGTERM once, after the plugin, unless it got it already
+		if (!group_termed) {
+			group_termed = true;
+			process.kill( -process.pid, 'SIGTERM' );
+		}
+		group_timer = setTimeout( end_job, 250 );
+		return;
+	}
+	if (kill_timer) clearTimeout(kill_timer);
+	
 	updates.time_end = Tools.timeNow();
 	
 	// write file atomically, just in case
 	var queue_file = job.queue_dir + '/' + job.id + '-complete.json';
 	fs.writeFileSync( queue_file + '.tmp', JSON.stringify(updates) );
 	fs.renameSync( queue_file + '.tmp', queue_file );
-} );
+	
+	// a group SIGKILL ends us as well
+	if (others) process.kill( -process.pid, 'SIGKILL' );
+};
 
 // silence EPIPE errors on child STDIN
 child.stdin.on('error', function(err) {
@@ -131,15 +167,24 @@ update_timer = setInterval( function() {
 
 // Handle termination (server shutdown or job aborted)
 process.on('SIGTERM', function() { 
+	// Already terminating: this SIGTERM went to our whole group, from the plugin passing ours
+	// on (as the Shell Script Plugin does) or from end_job.  So the rest of the group got it.
+	if (kill_timer) { group_termed = true; return; }
+	
 	// console.log("Caught SIGTERM, killing child: " + child.pid);
 	if (update_timer) clearTimeout(update_timer);
 	
 	kill_timer = setTimeout( function() {
-		// child didn't die, kill with prejudice
+		// processes didn't die, kill with prejudice: the plugin, and once it has
+		// exited, the rest of the group we lead (see end_job)
 		// console.log("Child did not exit, killing harder: " + child.pid);
-		child.kill('SIGKILL');
+		group_deadline = true;
+		if (plugin_exited) end_job();
+		else child.kill('SIGKILL');
 	}, 9 * 1000 );
 	
-	// try killing nicely first
+	// Try killing nicely first: the plugin alone, as in Cronicle v1, so a plugin that passes
+	// the signal on to the processes it started does not double it.  Those left when the
+	// plugin has exited get it then (see end_job).
 	child.kill('SIGTERM');
 } );
