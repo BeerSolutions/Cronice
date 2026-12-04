@@ -192,7 +192,6 @@ app.extend({
 			$('#d_header_user_container').html( '' );
 			$('#d_tab_master').html( '' );
 			
-			$('div.header_clock_layer').fadeTo( 1000, 0 );
 			$('#d_tab_time > span').html( '' );
 			self.clock_visible = false;
 			self.checkScrollTime();
@@ -540,36 +539,14 @@ app.extend({
 	},
 	
 	setHeaderClock: function(when) {
-		// move the header clock hands to the selected time
-		
+		// show the selected time in the tab bar
+
 		if (!when) when = time_now();
-		var dargs = get_date_args( when );
-		
-		// hour hand
-		var hour = (((dargs.hour + (dargs.min / 60)) % 12) / 12) * 360;
-		$('#d_header_clock_hour').css({
-			transform: 'rotateZ('+hour+'deg)',
-			'-webkit-transform': 'rotateZ('+hour+'deg)'
-		});
-		
-		// minute hand
-		var min = ((dargs.min + (dargs.sec / 60)) / 60) * 360;
-		$('#d_header_clock_minute').css({
-			transform: 'rotateZ('+min+'deg)',
-			'-webkit-transform': 'rotateZ('+min+'deg)'
-		});
-		
-		// second hand
-		var sec = (dargs.sec / 60) * 360;
-		$('#d_header_clock_second').css({
-			transform: 'rotateZ('+sec+'deg)',
-			'-webkit-transform': 'rotateZ('+sec+'deg)'
-		});
-		
+
 		// show clock if needed
 		if (!this.clock_visible) {
 			this.clock_visible = true;
-			$('div.header_clock_layer, #d_tab_time').fadeTo( 1000, 1.0 );
+			$('#d_tab_time').fadeTo( 1000, 1.0 );
 			this.checkScrollTime();
 		}
 		
