@@ -63,7 +63,7 @@ As soon as your Plugin is launched as a sub-process, a JSON document is piped to
 }
 ```
 
-There may be other properties in the JSON (many are copied over from the event), but these are the relevant ones:
+There may be other properties in the JSON (the settings of the event are copied over, see [Event Data Format](APIReference.md#event-data-format), but other keys saved with the event are not), but these are the relevant ones:
 
 | Property Name | Description |
 |---------------|-------------|
