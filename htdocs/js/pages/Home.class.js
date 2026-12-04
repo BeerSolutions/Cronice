@@ -476,7 +476,7 @@ Class.subclass( Page.Base, "Page.Home", {
 		// abort job, after confirmation
 		var job = this.jobs[idx];
 		
-		app.confirm( '<span style="color:red">Abort Job</span>', "Are you sure you want to abort the job &ldquo;<b>"+job.id+"</b>&rdquo;?</br>(Event: "+job.event_title+")", "Abort", function(result) {
+		app.confirm( '<span style="color:red">Abort Job</span>', "Are you sure you want to abort the job &ldquo;<b>"+job.id+"</b>&rdquo;?</br>(Event: "+encode_text(job.event_title)+")", "Abort", function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Aborting job..." );
 				app.api.post( 'app/abort_job', job, function(resp) {
@@ -491,7 +491,7 @@ Class.subclass( Page.Base, "Page.Home", {
 		// abort job, after confirmation
 		var stub = this.queue_stubs[idx];
 		
-		app.confirm( '<span style="color:red">Flush Event Queue</span>', "Are you sure you want to flush the queue for event &ldquo;<b>"+stub.title+"</b>&rdquo;?", "Flush", function(result) {
+		app.confirm( '<span style="color:red">Flush Event Queue</span>', "Are you sure you want to flush the queue for event &ldquo;<b>"+encode_text(stub.title)+"</b>&rdquo;?", "Flush", function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Flushing event queue..." );
 				app.api.post( 'app/flush_event_queue', stub, function(resp) {
