@@ -59,8 +59,8 @@ Class.add( Page.Admin, {
 			// render nearby servers differently
 			if (server.nearby) {
 				var tds = [
-					'<div class="td_big" style="font-weight:normal"><div class="ellip" style="max-width:'+col_width+'px;"><i class="fa-regular fa-eye">&nbsp;</i>' + server.hostname.replace(/\.[\w\-]+\.\w+$/, '') + '</div></div>',
-					(server.ip || 'n/a').replace(/^\:\:ffff\:(\d+\.\d+\.\d+\.\d+)$/, '$1'),
+					'<div class="td_big" style="font-weight:normal"><div class="ellip" style="max-width:'+col_width+'px;"><i class="fa-regular fa-eye">&nbsp;</i>' + encode_text(server.hostname.replace(/\.[\w\-]+\.\w+$/, '')) + '</div></div>',
+					encode_text( (server.ip || 'n/a').replace(/^\:\:ffff\:(\d+\.\d+\.\d+\.\d+)$/, '$1') ),
 					'-', '(Nearby)', '-', '-', '-', '-',
 					'<span class="link" onMouseUp="$P().add_server_from_list('+idx+')"><b>Add Server</b></span>'
 				];
@@ -103,8 +103,8 @@ Class.add( Page.Admin, {
 			
 			var tds = [
 				'<div class="td_big">' + self.getNiceGroup(null, server.hostname, col_width) + '</div>',
-				(server.ip || 'n/a').replace(/^\:\:ffff\:(\d+\.\d+\.\d+\.\d+)$/, '$1'),
-				group_names.length ? group_names.join(', ') : '(None)',
+				encode_text( (server.ip || 'n/a').replace(/^\:\:ffff\:(\d+\.\d+\.\d+\.\d+)$/, '$1') ),
+				group_names.length ? encode_text(group_names.join(', ')) : '(None)',
 				server.master ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Primary</span>' : (eligible ? '<span class="color_label purple">Backup</span>' : '<span class="color_label blue">Worker</span>'),
 				num_jobs ? commify( num_jobs ) : '(None)',
 				get_text_from_seconds( server.uptime, true, true ).replace(/\bday\b/, 'days'),
@@ -240,7 +240,7 @@ Class.add( Page.Admin, {
 		
 		// proceed with remove
 		var self = this;
-		app.confirm( '<span style="color:red">Remove Server</span>', "Are you sure you want to remove the server <b>"+server.hostname+"</b>?", "Remove", function(result) {
+		app.confirm( '<span style="color:red">Remove Server</span>', "Are you sure you want to remove the server <b>"+encode_text(server.hostname)+"</b>?", "Remove", function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Removing server..." );
 				app.api.post( 'app/remove_server', server, function(resp) {
@@ -267,7 +267,7 @@ Class.add( Page.Admin, {
 		
 		// Internal ID
 		if (edit && this.isAdmin()) {
-			html += get_form_table_row( 'Group ID', '<div style="font-size:14px;">' + group.id + '</div>' );
+			html += get_form_table_row( 'Group ID', '<div style="font-size:14px;">' + encode_text(group.id) + '</div>' );
 			html += get_form_table_caption( "The internal Group ID used for API calls.  This cannot be changed." );
 			html += get_form_table_spacer();
 		}
@@ -350,7 +350,7 @@ Class.add( Page.Admin, {
 		
 		// proceed with delete
 		var self = this;
-		app.confirm( '<span style="color:red">Delete Server Group</span>', "Are you sure you want to delete the server group <b>"+group.title+"</b>?  There is no way to undo this action.", "Delete", function(result) {
+		app.confirm( '<span style="color:red">Delete Server Group</span>', "Are you sure you want to delete the server group <b>"+encode_text(group.title)+"</b>?  There is no way to undo this action.", "Delete", function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Deleting group..." );
 				app.api.post( 'app/delete_server_group', group, function(resp) {
@@ -367,7 +367,7 @@ Class.add( Page.Admin, {
 		var self = this;
 		var server = this.servers[idx];
 		
-		app.confirm( '<span style="color:red">Restart Server</span>', "Are you sure you want to restart the server <b>"+server.hostname+"</b>?  All server jobs will be aborted.", "Restart", function(result) {
+		app.confirm( '<span style="color:red">Restart Server</span>', "Are you sure you want to restart the server <b>"+encode_text(server.hostname)+"</b>?  All server jobs will be aborted.", "Restart", function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Restarting server..." );
 				app.api.post( 'app/restart_server', server, function(resp) {
@@ -384,7 +384,7 @@ Class.add( Page.Admin, {
 		var self = this;
 		var server = this.servers[idx];
 		
-		app.confirm( '<span style="color:red">Shutdown Server</span>', "Are you sure you want to shutdown the server <b>"+server.hostname+"</b>?  All server jobs will be aborted.", "Shutdown", function(result) {
+		app.confirm( '<span style="color:red">Shutdown Server</span>', "Are you sure you want to shutdown the server <b>"+encode_text(server.hostname)+"</b>?  All server jobs will be aborted.", "Shutdown", function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Shutting down server..." );
 				app.api.post( 'app/shutdown_server', server, function(resp) {
