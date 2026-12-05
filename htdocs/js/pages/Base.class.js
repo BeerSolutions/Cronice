@@ -96,7 +96,7 @@ Class.subclass( Page, "Page.Base", {
 		if (!width) width = 500;
 		if (!group && !target) return '(None)';
 		if (group) {
-			var title = group.title;
+			var title = encode_text(group.title);
 			if (group.multiplex) title += '&nbsp;(<i class="fa-solid fa-bolt" title="Multiplexed"></i>)';
 			return '<div class="ellip" style="max-width:'+width+'px;"><i class="mdi mdi-server-network">&nbsp;</i>' + title + '</div>';
 		}
