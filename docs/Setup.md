@@ -118,6 +118,7 @@ For teams setting up multi-server clusters, here are some operational concerns t
 
 * All servers should have the same exact configuration file (`/opt/cronicle/conf/config.json`).
 * All servers need to have correct clocks (timezones do not matter, clock sync does).
+* All servers need to run the same Cronice version, as they authenticate each other with the secret key (see [Cluster authentication](Security.md#cluster-authentication)).  Cronicle v1 servers cannot join a Cronice cluster.
 * Server auto-discovery happens via UDP broadcast on port 3014 (by default).  This is not required.
 * The primary server will also open TCP [WebSocket](https://en.wikipedia.org/wiki/WebSocket) connections to each worker on the web server port.
 * Each server in the cluster needs to have a fully-qualified hostname that resolves in DNS.
