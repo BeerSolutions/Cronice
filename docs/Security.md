@@ -69,6 +69,24 @@ Events can give their jobs short-lived OIDC tokens for cloud access (see [Worklo
 
 The optional release callback (`POST /release-callback`) is the only Cronicle endpoint meant to be reachable from the internet.  It is authenticated with an HMAC-SHA256 signature, answers every request the same way, and can only ask for an early check of a configured repository: it never chooses what gets installed.  Expose only that exact path through your reverse proxy or tunnel.  See the [callback threat model](Releases.md#callback-threat-model).
 
+## Cluster authentication
+
+All servers of a cluster share the [secret_key](Configuration.md#secret_key), and the servers authenticate each other with it in both directions: each one proves that it holds the key by signing a random challenge that the other server chose, with HMAC-SHA256.  A server compares the signatures it receives in constant time.
+
+- **Cluster connections.**  The primary server opens a socket.io connection to each other server and sends a challenge.  The other server answers with its hostname, a challenge of its own, and a signature of both challenges and both hostnames.  Only once that signature is valid does the primary server sign the other server's challenge, with both hostnames and its clock time, to authenticate as the primary server.  Until then, the primary server sends it nothing else (jobs, workload identity tokens and commands sent to it in the meantime are held back) and ignores what it sends (status, finished jobs, job logs), and the other server takes no command from the primary server.  A server that answers with a wrong signature or under another hostname than the one in the cluster, or does not answer within 10 seconds (such as a Cronicle v1 server), is dropped from the cluster until the primary server restarts, and the primary server logs the reason as an error, also in the activity log.
+- **Add Server.**  The request of the primary server carries a challenge and is signed with the key and the time.  The server answers with a signature of that challenge, the primary server's hostname, and its own hostname and IP address, under which it is then added.  A host that answers without a valid signature is not added and gets no connection from the primary server.
+- **Replay.**  A signature names what it is for, the primary server, the other server and the challenges of one exchange, and a server accepts a signature of its own challenge only once.  So a signature captured on the network, or received by a server, does not authenticate on another server, in another connection, or for another purpose.  A captured Add Server request can be sent again within the window, but it only gets an answer, which grants nothing.
+- **Clocks.**  The primary server's signatures include its time, which the other server accepts only within [remote_server_auth_window](Configuration.md#remote_server_auth_window).
+
+What this does not protect against:
+
+- **Eavesdropping.**  Cluster traffic, including jobs, their output and workload identity tokens, is not encrypted unless `https` and `https_force` are enabled (see [Web Server Configuration](Configuration.md#web-server-configuration)), so anyone who can read the network between the servers can read it.
+- **An attacker in the middle.**  Without TLS, an attacker who can intercept and change the traffic between two servers (for example by taking over the address of one of them) can relay the handshake between the real servers and then read or inject messages on that connection.  Enable `https` and `https_force` with certificates the servers trust, or keep cluster traffic on a network you trust.
+- **A leaked key.**  Anyone who holds the secret key is a full member of the cluster and can act as its primary server.  Protect it like a password, and replace it on all servers at once if it leaks.
+- **Who answers Add Server.**  The primary server adds the server under the hostname and IP address the server signed, which may differ from the address you typed: a host at that address that only relays the request to another member of the cluster makes the primary server add that member.
+
+All servers of a cluster must run a Cronice version with this protocol: Cronicle v1 and earlier Cronice versions cannot join, and servers running them are refused with an error that names the reason (see [Migrating from Cronicle v1](../README.md#migrating-from-cronicle-v1)).
+
 ## Coordinated vulnerability disclosure
 
 Cronice follows the [coordinated vulnerability disclosure](https://en.wikipedia.org/wiki/Coordinated_vulnerability_disclosure) model. If you believe you have found a security vulnerability in Cronice, please report it privately as described below. Do not open a public issue or pull request, and do not disclose the vulnerability to third parties before a fix is published.
