@@ -66,9 +66,15 @@ do
 	# check for pidfile
 	if [ -f $PIDFILE ] ; then
 		PID=`cat $PIDFILE`
-		if [ "x$PID" != "x" ] && kill -0 $PID 2>/dev/null ; then
+		# signal nothing but a single positive process ID: older versions let other
+		# accounts write to the file
+		case "$PID" in ''|0*|*[!0-9]*) PID= ;; esac
+		if [ "x$PID" = "x" ] ; then
+			STATUS="$NAME not running (no process ID in pid file $PIDFILE)"
+			RUNNING=0
+		elif kill -0 "$PID" 2>/dev/null ; then
 			# make sure process is actually ours
-			PS=`ps -p $PID -o args= | sed 's/[ \t]*$//'`
+			PS=`ps -p "$PID" -o args= | sed 's/[ \t]*$//'`
 			
 			if [ "$PS" = "$NAME" ] ; then
 				STATUS="$NAME running (pid $PID)"
@@ -106,8 +112,8 @@ do
 			echo "$ARG: $STATUS"
 			continue
 		fi
-		if kill $PID ; then
-			while [ "x$PID" != "x" ] && kill -0 $PID 2>/dev/null ; do
+		if kill "$PID" ; then
+			while kill -0 "$PID" 2>/dev/null ; do
 				sleep 1;
 			done
 			echo "$0 $ARG: $NAME stopped"

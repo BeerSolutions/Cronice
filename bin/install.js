@@ -89,7 +89,8 @@ if (process.getuid() != 0) {
 try { cp.execSync( "mkdir -p " + base_dir + " && chmod 775 " + base_dir ); }
 catch (err) { die("Failed to create base directory: " + base_dir + ": " + err); }
 
-try { cp.execSync( "mkdir -p " + log_dir + " && chmod 777 " + log_dir ); }
+// no other account may write here (see secureLogDir in lib/job.js)
+try { cp.execSync( "mkdir -p " + log_dir + " && chmod 755 " + log_dir ); }
 catch (err) { die("Failed to create log directory: " + log_dir + ": " + err); }
 
 // start logging from this point onward
