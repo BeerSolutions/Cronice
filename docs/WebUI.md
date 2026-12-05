@@ -698,9 +698,7 @@ Here you will need to provide:
 
 Depending on the control type selected, you may need to provide different pieces of information to render the control in the UI, such as a comma-separated list of values for a menu, a default text field value and size, etc.
 
-Parameter values for each event are passed to your Plugin when jobs are launched.  These arrive as a JSON object (located in `params`), as well as upper-case [environment variables](https://en.wikipedia.org/wiki/Environment_variable).  So for example, you can use Plugin Parameters to set custom environment variables for your jobs, or override existing ones such as `PATH`.  Example of this:
-
-![Edit Plugin PATH Example](https://pixlcore.com/software/cronicle/screenshots-new/admin-plugin-edit-path.png)
+Parameter values for each event are passed to your Plugin when jobs are launched.  These arrive as a JSON object (located in `params`), as well as upper-case [environment variables](https://en.wikipedia.org/wiki/Environment_variable).  So for example, you can use Plugin Parameters to set custom environment variables for your jobs.  Parameter IDs that would set a variable of Cronicle, or one that changes what the job loads or runs (such as `PATH` or `LD_PRELOAD`), are reserved: see [Reserved Parameter IDs](Plugins.md#reserved-parameter-ids).
 
 For more details on how to use these parameters in your Plugin code, see the [Plugins](Plugins.md) section below.
 

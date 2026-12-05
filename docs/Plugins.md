@@ -19,6 +19,7 @@
 			- [Updating The Event](#updating-the-event)
 			- [Custom Job Labels](#custom-job-labels)
 		+ [Job Environment Variables](#job-environment-variables)
+			- [Reserved Parameter IDs](#reserved-parameter-ids)
 	* [Sample Node Plugin](#sample-node-plugin)
 	* [Sample Perl Plugin](#sample-perl-plugin)
 	* [Sample PHP Plugin](#sample-php-plugin)
@@ -193,7 +194,7 @@ These controls are available only when chaining is permitted for the job and its
 
 If job-driven event updates are enabled, a flagged job's `update_event` changes also permanently flag its source event and clear outgoing chain settings. No plugin-driven update can clear an existing event flag or change the event's ID. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts), including the limitations for existing installations.
 
-You can enable or disable [Chain Reaction](WebUI.md#chain-reaction) mode on the fly, by setting the `chain` property in your JSON output.  This allows you to designate another event to launch as soon as the current job completes, or to clear the property (set it to false or a blank string) to disable Chain Reaction mode if it was enabled in the UI.
+You can enable or disable [Chain Reaction](WebUI.md#chain-reaction) mode on the fly, by setting the `chain` property in your JSON output.  This allows you to designate another event to launch as soon as the current job completes, or to clear the property (set it to false or a blank string) to disable Chain Reaction mode if it was enabled in the UI.  An event with a [workload identity](WorkloadIdentity.md) does not start this way: it runs as a chain reaction only when an administrator set it as the chain or error chain of the source event (see [Chain reaction targets](Security.md#chain-reaction-targets)).
 
 To enable a chain reaction, you need to know the Event ID of the event you want to trigger.  You can determine this by editing the event in the UI and copy the Event ID from the top of the form, just above the title.  Then you can specify the ID in your jobs by printing some JSON to STDOUT like this:
 
@@ -244,7 +245,7 @@ In addition to passing `chain_data` to chained events (see above), you can also 
 { "chain": "e29bf12db", "chain_params": { "custom_key": "foobar", "value": 42 } }
 ```
 
-Note that the contents of the `chain_params` object will be *shallow-merged* into the event's default Plugin params, so your object can be sparsely populated.  This is done so that you can replace any keys that you want, or even add new ones, and you do not need to specify all the params the event is expecting.
+Note that the contents of the `chain_params` object will be *shallow-merged* into the event's default Plugin params, so your object can be sparsely populated.  This is done so that you can replace any keys that you want, and you do not need to specify all the params the event is expecting.  Only the parameters that the Plugin of the chained event defines reach its job, and hidden parameters always keep the value of the Plugin.
 
 If the chained event has a [workload identity](WorkloadIdentity.md), `chain_params` are ignored, because only administrators may change what runs with its cloud access.  `chain_data` is still passed.
 
@@ -393,15 +394,30 @@ When processes are spawned to run jobs, your Plugin executable is provided with 
 | `$JOB_TIMEZONE` | The timezone for interpreting the event timing settings. Needs to be an [IANA timezone string](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).  See [Event Timing](WebUI.md#event-timing). |
 | `$JOB_WEB_HOOK` | An optional URL to hit for the start and end of each job. See [Event Web Hook](WebUI.md#event-web-hook). |
 
-In addition, any [Plugin Parameters](WebUI.md#plugin-parameters) are also passed as environment variables.  The keys are converted to upper-case, as that seems to be the standard.  So for example, you can customize the `PATH` by declaring it as a Plugin Parameter:
+In addition, any [Plugin Parameters](WebUI.md#plugin-parameters) are also passed as environment variables.  The keys are converted to upper-case, as that seems to be the standard.  So for example, a Plugin Parameter with the ID `db_name` reaches the job as `$DB_NAME`.
 
-![Edit Plugin PATH Example](https://pixlcore.com/software/cronicle/screenshots-new/admin-plugin-edit-path.png)
+You can also include inline variables in the parameter value itself, using the syntax `$VARNAME`.  So for example, a value of `$HOME/reports` becomes the `reports` directory in the home directory of the job's user.  Write `\$VARNAME` to keep the text `$VARNAME` as it is.
 
-You can also include inline variables in the parameter value itself, using the syntax `$VARNAME`.  So for example, if you wanted to *append* to the current `PATH` instead of having to set it from scratch, you could:
+#### Reserved Parameter IDs
 
-![Edit Plugin PATH Inline Example](https://pixlcore.com/software/cronicle/screenshots-new/admin-plugin-edit-path-inline.png)
+Whoever runs an event may set the values of its Plugin Parameters (see [run_event](APIReference.md#run_event)), so a Parameter cannot set a variable that Cronicle sets for the job, or one that changes which code the job loads or how it runs.  A name is reserved when its value can make a program that jobs commonly run (a shell, the C library, a language runtime or package manager, git or ssh, an editor or pager, a cloud or container tool) run another program, load other code, or read a configuration file or directory whose settings can run commands, and when it picks the credentials of such a tool, where its traffic goes, or which certificates it trusts.  The upper case form of a Parameter ID must not be one of these names (`*` stands for any text):
 
-Please note that if you do overwrite the entire path, you must include the location of the Node.js `node` binary (typically in `/usr/bin` or `/usr/local/bin`).  Otherwise, things will not work well.
+| Names | Why |
+|-------|-----|
+| `CRONICLE`, `CRONICLE_*`, `JOB_*` | Set by Cronicle for the job (see above), and its [configuration overrides](CommandLine.md#environment-variables). |
+| `LD_*`, `DYLD_*`, `_RLD*`, `LDR_*`, `LIBPATH`, `SHLIB_PATH`, `GCONV_PATH`, `GETCONF_DIR`, `GLIBC_TUNABLES`, `MALLOC_*`, `LOCPATH`, `NLSPATH`, `PATH_LOCALE`, `TZDIR`, `TMPDIR`, `TMP`, `TEMP`, `HOSTALIASES`, `LOCALDOMAIN`, `RES_OPTIONS`, `RESOLV_HOST_CONF`, `NIS_PATH` | Dynamic linkers and the C library. |
+| `PATH`, `CDPATH`, `IFS`, `ENV`, `BASH_ENV`, `BASHOPTS`, `SHELLOPTS`, `PS4`, `GLOBIGNORE`, `FPATH`, `NULLCMD`, `READNULLCMD`, `ZDOTDIR`, `TMPPREFIX`, `SHELL`, `PROMPT_COMMAND` | Command lookup and shells. |
+| `HOME`, `XDG_*` | Home and configuration directories, where most tools read their settings (such as `~/.gitconfig`, `~/.ssh/config`, `~/.npmrc` or `~/.curlrc`). |
+| `TERMINFO`, `TERMINFO_DIRS`, `TERMPATH`, `TERMCAP` | Terminal databases. |
+| `EDITOR`, `VISUAL`, `PAGER`, `LESSOPEN`, `LESSCLOSE`, `MANPAGER`, `BROWSER`, `SUDO_EDITOR`, `SUDO_ASKPASS`, `SYSTEMD_EDITOR`, `SYSTEMD_PAGER` | Programs that other tools start. |
+| `NODE_OPTIONS`, `NODE_PATH`, `NODE_REPL_EXTERNAL_MODULE`, `NPM_CONFIG_*`, `YARN_*`, `COREPACK_*`, `PYTHON*`, `PIP_*`, `PERL*`, `RUBY*`, `GEM_HOME`, `GEM_PATH`, `BUNDLE_*`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS`, `JAVA_OPTS`, `JAVA_HOME`, `CLASSPATH`, `GRADLE_OPTS`, `GRADLE_USER_HOME`, `MAVEN_OPTS`, `DOTNET_*`, `CORECLR_*`, `COMPLUS_*`, `PHPRC`, `PHP_INI_SCAN_DIR`, `COMPOSER*`, `LUA_*`, `GOFLAGS`, `GOENV`, `GOROOT`, `GOPATH`, `GOBIN`, `GOCACHE`, `GOMODCACHE`, `GOTOOLCHAIN`, `GOPROXY`, `GONOPROXY`, `GOPRIVATE`, `GOSUMDB`, `GONOSUMDB`, `GONOSUMCHECK`, `GOINSECURE`, `GOVCS`, `CARGO_*`, `RUSTC`, `RUSTC_WRAPPER`, `RUSTC_WORKSPACE_WRAPPER`, `RUSTFLAGS`, `RUSTDOCFLAGS`, `RUSTUP_*`, `MAKEFLAGS`, `MFLAGS`, `GNUMAKEFLAGS`, `MAKEFILES` | Language runtimes, their package managers and build tools. |
+| `GIT_*`, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, `HGRCPATH`, `HGEDITOR`, `SVN_EDITOR`, `SVN_SSH`, `CURL_HOME`, `WGETRC`, `GNUPGHOME`, `PSQLRC`, `PSQL_*`, `MYSQL_HOME`, `KRB5_CONFIG*`, `KRB5_KTNAME`, `AUTHSTATE`, `VAR_ACE`, `USR_ACE`, `DLC_ACE` | Version control, remote shells and other tools. |
+| `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES`, `CLOUDSDK_*`, `AWS_CONFIG_FILE`, `AWS_SHARED_CREDENTIALS_FILE`, `AWS_WEB_IDENTITY_TOKEN_FILE`, `AWS_ROLE_ARN`, `AWS_ROLE_SESSION_NAME`, `AWS_CA_BUNDLE`, `AWS_ENDPOINT_URL*`, `AZURE_CONFIG_DIR`, `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_AUTHORITY_HOST`, `KUBECONFIG`, `KUBE_EDITOR`, `KUBECTL_EXTERNAL_DIFF`, `HELM_*`, `DOCKER_*`, `ANSIBLE_*`, `TF_CLI_CONFIG_FILE`, `TERRAFORM_CONFIG`, `TF_CLI_ARGS*`, `TF_PLUGIN_CACHE_DIR`, `TF_DATA_DIR` | Cloud, container and deployment tools, including the variables that Cronicle sets for a job with a [workload identity](WorkloadIdentity.md). |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `FTP_PROXY`, `ALL_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `SSLKEYLOGFILE`, `OPENSSL_*`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED` | Proxies and TLS. |
+
+The first rows follow the variables that the GNU C Library ignores for setuid programs and those that `sudo` removes from the environment of every command, plus `PATH`.  No list can name every variable of every program, so a Plugin that passes its parameters on to other programs should still treat their values as untrusted.  A Plugin with such a Parameter cannot be saved, and neither can one with a Parameter ID that is not a valid variable name: it must start with a letter or an underscore, followed by letters, digits or underscores.  A Plugin saved by an earlier version keeps a reserved Parameter, but its events cannot be saved with a value for it, and its jobs fail with a `Plugin Error` before the Plugin runs.  Its Parameters whose IDs start with a digit (which earlier versions allowed) still work, until the Plugin is saved again.
+
+To set one of these variables for jobs, use [job_env](Configuration.md#job_env), which applies to all jobs, or set it in the job itself, such as `export PATH="$PATH:/opt/tools/bin"` at the top of a Shell Script.
 
 ## Sample Node Plugin
 
@@ -515,6 +531,8 @@ exit(0);
 ## Built-in Shell Plugin
 
 Cronicle ships with a built-in "Shell Plugin", which you can use to execute arbitrary shell scripts.  Simply select the Shell Plugin from the [Edit Event Tab](WebUI.md#edit-event-tab), and enter your script.  This is an easy way to get up and running quickly, because you don't have to worry about reading or writing JSON.
+
+The Shell Plugin saves your script to a file in a new directory with a random name under the temporary directory of the job's user (`$TMPDIR`, or else `/tmp`), runs it from there and removes the directory when the job ends.  Only the job's user can read the directory and the script (mode `0700`).
 
 The Shell Plugin determines success or failure based on the [exit code](https://en.wikipedia.org/wiki/Exit_status) of your script.  This defaults to `0` representing success.  Meaning, if you want to trigger an error, exit with a non-zero status code, and make sure you print your error message to STDOUT or STDERR (both will be appended to your job's log file).  Example:
 

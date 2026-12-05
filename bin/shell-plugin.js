@@ -27,9 +27,19 @@ process.stdout.setEncoding('utf8');
 
 var stream = new JSONStream( process.stdin, process.stdout );
 stream.on('json', function(job) {
-	// got job from parent 
-	var script_file = path.join( os.tmpdir(), 'cronicle-script-temp-' + job.id + '.sh' );
-	fs.writeFileSync( script_file, job.params.script, { mode: "775" } );
+	// got job from parent
+	// The script goes to a new directory that only the job's user can enter (mkdtemp
+	// creates it with mode 0700 and a random name), so other accounts can neither read
+	// the script nor plant a file or symlink in its place.
+	var script_dir = fs.mkdtempSync( path.join( os.tmpdir(), 'cronicle-script-' ) );
+	var script_file = path.join( script_dir, 'script.sh' );
+	fs.writeFileSync( script_file, job.params.script, { mode: 0o700, flag: 'wx' } );
+	
+	var remove_script = function() {
+		// synchronous, as a group SIGKILL may end us right after (see end_job)
+		try { fs.rmSync( script_dir, { recursive: true, force: true } ); }
+		catch (err) {;}
+	};
 	
 	// the script stays in our process group, which Cronicle signals as a whole on abort
 	var child = cp.spawn( script_file, [], { 
@@ -97,7 +107,7 @@ stream.on('json', function(job) {
 			description: "Script failed: " + Tools.getErrorDescription(err)
 		});
 		
-		fs.unlink( script_file, function(err) {;} );
+		remove_script();
 	} );
 	
 	child.on('exit', function (code, signal) {
@@ -145,7 +155,7 @@ stream.on('json', function(job) {
 		if (kill_timer) clearTimeout(kill_timer);
 		
 		stream.write(completion);
-		fs.unlink( script_file, function(err) {;} );
+		remove_script();
 		
 		// a group SIGKILL ends us as well
 		if (others) kill_job('SIGKILL');
