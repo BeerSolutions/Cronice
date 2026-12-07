@@ -9,4 +9,4 @@ Welcome to Cronicle!  Your new account username is "[/user/username]".  You can 
 [/self_url]
 
 Regards,
-The Cronicle Team
+Cronicle
