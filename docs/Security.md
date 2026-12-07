@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Cronicle team takes security very seriously. Due to the nature of how Cronicle is installed on large server fleets a lot of decisions are made with security being the priority, and we always aim to implement security by design.
+This document describes security-related behavior of Cronice, a fork of [Cronicle](https://github.com/jhuckaby/Cronicle), what to check when upgrading, and how to report a vulnerability (see [Coordinated vulnerability disclosure](#coordinated-vulnerability-disclosure)).
 
 ## API key attribution and older records
 

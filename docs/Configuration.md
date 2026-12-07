@@ -898,7 +898,7 @@ Event Notes:
 [/notes]
 
 Regards,
-The Cronicle Team
+Cronicle
 ```
 
 The stock e-mail templates shipped with Cronicle are plain text, but you can provide your own rich HTML e-mail templates if you want.  Simply start the e-mail body content (what comes after the Subject line) with an HTML open tag, e.g. `<div>`, and the e-mails will be sent as HTML instead of text.

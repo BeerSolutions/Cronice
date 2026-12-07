@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        **DO NOT REPORT SECURITY ISSUES / VULNERABILITIES HERE!** Thanks for taking the time to try Cronicle, and fill out this bug report.  If you need help with something, please start a discussion thread instead.  If you are reporting a **security vulnerability**, please do **not** file a public GitHub issue.  Instead, email us directly at [security@pixlcore.com](mailto:security@pixlcore.com).
+        **DO NOT REPORT SECURITY ISSUES / VULNERABILITIES HERE!** Thanks for taking the time to try Cronice, and fill out this bug report.  If you are reporting a **security vulnerability**, please do **not** file a public GitHub issue.  Instead, report it privately through [GitHub private vulnerability reporting](https://github.com/BeerSolutions/Cronice/security/advisories/new), as described in the [security policy](https://github.com/BeerSolutions/Cronice/blob/master/docs/Security.md#contact-options).
   - type: checkboxes
     id: vuln
     attributes:
       label: DO NOT REPORT VULNERABILITIES HERE!
-      description: Please confirm that you are **NOT** reporting a security vulnerability here.  If you are, then please close this form, and email us directly at [security@pixlcore.com](mailto:security@pixlcore.com).
+      description: Please confirm that you are **NOT** reporting a security vulnerability here.  If you are, then please close this form, and report it privately through [GitHub private vulnerability reporting](https://github.com/BeerSolutions/Cronice/security/advisories/new), as described in the [security policy](https://github.com/BeerSolutions/Cronice/blob/master/docs/Security.md#contact-options).
       options:
       - label: By checking this box I am confirming this issue is NOT a vulnerability.
         required: true
@@ -92,7 +92,7 @@ body:
     id: terms
     attributes:
       label: Code of Conduct
-      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/jhuckaby/Cronicle/blob/master/CODE_OF_CONDUCT.md). 
+      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/BeerSolutions/Cronice/blob/master/CODE_OF_CONDUCT.md). 
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true
