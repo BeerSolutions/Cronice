@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to try Cronicle, and send a feature request!
+        Thanks for taking the time to try Cronice, and send a feature request!
   - type: checkboxes
     attributes:
       label: Is there an existing feature request for this?
@@ -27,7 +27,7 @@ body:
     id: terms
     attributes:
       label: Code of Conduct
-      description: By submitting this feature request, you agree to follow our [Code of Conduct](https://github.com/jhuckaby/Cronicle/blob/master/CODE_OF_CONDUCT.md). 
+      description: By submitting this feature request, you agree to follow our [Code of Conduct](https://github.com/BeerSolutions/Cronice/blob/master/CODE_OF_CONDUCT.md). 
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true

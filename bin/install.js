@@ -99,7 +99,8 @@ logonly( "\nStarting install run: " + (new Date()).toString() + "\n" );
 
 print( 
 	"\nCronicle Installer v" + installer_version + "\n" + 
-	"Copyright (c) 2015 - 2022 PixlCore.com. MIT Licensed.\n" + 
+	"From Cronice, a fork of Cronicle by Joseph Huckaby. MIT Licensed.\n" + 
+	"This installer downloads upstream Cronicle, not Cronice (see the Cronice README).\n" + 
 	"Log File: " + log_file + "\n\n" 
 );
 

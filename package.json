@@ -4,7 +4,7 @@
 	"private": true,
 	"description": "A simple, distributed task scheduler and runner with a web based UI.",
 	"author": "Joseph Huckaby <jhuckaby@gmail.com>",
-	"homepage": "https://github.com/jhuckaby/Cronicle",
+	"homepage": "https://github.com/BeerSolutions/Cronice",
 	"license": "MIT",
 	"main": "lib/main.js",
 	"bin": "bin/control.sh",
@@ -21,10 +21,10 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/jhuckaby/Cronicle"
+		"url": "https://github.com/BeerSolutions/Cronice"
 	},
 	"bugs": {
-		"url": "https://github.com/jhuckaby/Cronicle/issues"
+		"url": "https://github.com/BeerSolutions/Cronice/issues"
 	},
 	"keywords": [
 		"cron",
