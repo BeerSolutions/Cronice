@@ -55,7 +55,15 @@ further defined and clarified by project maintainers.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported by contacting the project team at {{ email }}. All
+reported privately to the project team through the repository's
+[private reporting form](https://github.com/BeerSolutions/Cronice/security/advisories/new).
+GitHub presents this form for security vulnerabilities, but it is also the
+channel for conduct reports: a report is visible only to you and the project
+maintainers. The form asks for vulnerability details; describe the incident in
+those fields instead. You need a GitHub account to use it. Please do not post
+the details of an incident in a public issue. Abusive content on GitHub can also
+be reported to GitHub directly, as described in
+[Reporting abuse or spam](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam). All
 complaints will be reviewed and investigated and will result in a response that
 is deemed necessary and appropriate to the circumstances. The project team is
 obligated to maintain confidentiality with regard to the reporter of an incident.
