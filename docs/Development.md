@@ -8,6 +8,7 @@
 	* [Manual Installation](#manual-installation)
 	* [Starting in Debug Mode](#starting-in-debug-mode)
 	* [Running Unit Tests](#running-unit-tests)
+	* [Publishing a Release](#publishing-a-release)
 
 # Development
 
@@ -123,6 +124,22 @@ If any tests fail, please open a [GitHub issue](https://github.com/jhuckaby/Cron
 ```
 /opt/cronicle/logs/unit.log
 ```
+
+## Publishing a Release
+
+Cronice versions follow [Semantic Versioning](https://semver.org/) on a line of their own, which started at 1.0.0 so that every Cronice version sorts above the Cronicle v1 releases (0.9.x).  A Cronice version has no pre-release suffix such as `-cronice.1`: semver and npm rank `0.9.149-cronice.1` below `0.9.149`, and treat it as unstable.
+
+A release is built by the [Release workflow](../.github/workflows/release.yml) when a tag `v<version>` is pushed.  To publish one:
+
+1. In a pull request, set the new version in `package.json` and `package-lock.json` with `npm version <version> --no-git-tag-version --ignore-scripts`, and add a `## Version v<version>` section at the top of [CHANGELOG.md](../CHANGELOG.md).  That section becomes the release notes.  Write it by hand: `npm run changelog` comes from Cronicle and rewrites the whole file from the tags.
+2. Merge the pull request, then tag the merge commit and push the tag:
+
+```
+git tag v1.0.1 <commit>
+git push origin v1.0.1
+```
+
+The workflow refuses a tag that does not match the version in `package.json`, and a version without a section in the changelog.  It installs the dependencies with `npm ci`, builds the web UI, runs the unit tests, removes the development dependencies and packs the result as `cronice-<version>.tar.gz`, with a top-level directory `cronice-<version>/`.  The archive includes `node_modules` (plain JavaScript, no native add-ons) and leaves out `.git`, `.github` and the runtime directories `conf`, `data`, `logs`, `queue` and `work`.  The GitHub release gets the archive and `cronice-<version>.tar.gz.sha256`, and is published only after both are uploaded.  See the [README](../README.md#getting-started) for how to install it.
 
 <hr/>
 

@@ -1,5 +1,21 @@
 # Cronicle Changelog
 
+## Version v1.0.0
+
+The first release of Cronice, a fork of Cronicle v0.9.149. Cronice versions are numbered on their own, starting at 1.0.0, so that they sort above every Cronicle v1 release (0.9.x) and are never mistaken for one.
+
+- Dark mode in the web UI.
+- Single sign-on to the web UI with OpenID Connect.
+- Workload identity federation: jobs get short-lived OpenID Connect tokens for Google Cloud, AWS and Azure.
+- Release sources: an event takes its code from the releases of a GitHub repository, with optional `.sha256` verification.
+- Maximum jobs per server group.
+- Aborting a job stops every process it started.
+- Cluster servers authenticate each other with the secret key.
+- Security hardening of the API, the web UI, job logs and Plugin parameters, and updated dependencies.
+- Releases are built from version tags and published with a `.tar.gz` that includes the production dependencies, and its `.sha256`.
+
+See the [README](https://github.com/BeerSolutions/Cronice#readme) for the full list of changes and for what behaves differently from Cronicle v1.
+
 ## Version v0.9.149
 
 > November 28, 2026

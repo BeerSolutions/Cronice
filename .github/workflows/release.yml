@@ -1,0 +1,124 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check that the tag matches the package version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in package.json (expected tag v$version)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Take release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v heading="## Version v$VERSION" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no entry under '## Version v$VERSION'"
+            exit 1
+          fi
+
+      # postinstall would register Cronicle as a system boot service
+      - run: npm ci --ignore-scripts
+
+      # build.js reports failed steps on stderr but still exits with 0
+      - name: Build distribution bundle
+        run: |
+          node bin/build.js dist 2> "$RUNNER_TEMP/build-errors.log"
+          cat "$RUNNER_TEMP/build-errors.log"
+          if grep -q "Build Error" "$RUNNER_TEMP/build-errors.log"; then exit 1; fi
+          test -s htdocs/js/_combo.js
+          test -s htdocs/css/_combo.css
+
+      - run: npm test
+
+      # The archive ships the production dependencies (plain JavaScript, no native
+      # add-ons), so installing it needs neither npm nor network access.  It leaves
+      # out the runtime directories (conf, data, logs, queue, work) so that unpacking
+      # it over an installation keeps them, and sample_conf/config.json goes back to
+      # its placeholder: the build writes a generated secret_key into it.
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm prune --omit=dev --ignore-scripts
+          git checkout -- sample_conf/config.json
+          name="cronice-$VERSION"
+          mkdir -p "$RUNNER_TEMP/dist"
+          tar --create --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="@$(git log -1 --format=%ct)" \
+            --exclude=./.git --exclude=./.github \
+            --exclude=./conf --exclude=./data --exclude=./logs --exclude=./queue --exclude=./work \
+            --transform="s,^\.,$name,S" . | gzip -9n > "$RUNNER_TEMP/dist/$name.tar.gz"
+          cd "$RUNNER_TEMP/dist"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          cp "$RUNNER_TEMP/notes.md" notes.md
+          cat "$name.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+
+      # With assets, gh creates the release as a draft and publishes it only after
+      # both files are uploaded, so release sources never see it without its checksum.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Cronice $VERSION" \
+            --notes-file dist/notes.md \
+            "dist/cronice-$VERSION.tar.gz" \
+            "dist/cronice-$VERSION.tar.gz.sha256"
