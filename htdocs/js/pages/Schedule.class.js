@@ -153,7 +153,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		html += this.getBasicTable( this.events, cols, 'event', function(item, idx) {
 			var actions = [
 				'<span class="link" onMouseUp="$P().run_event('+idx+',event)"><b>Run</b></span>',
-				'<span class="link" onMouseUp="$P().edit_event('+idx+')"><b>Edit</b></span>',
+				'<span class="link" onMouseUp="$P().edit_event('+idx+')"><b>' + (item.managed_by ? 'View' : 'Edit') + '</b></span>',
 				'<a href="#History?sub=event_stats&id='+item.id+'"><b>Stats</b></a>',
 				'<a href="#History?sub=event_history&id='+item.id+'"><b>History</b></a>',
 				// '<span class="link" onMouseUp="$P().delete_event('+idx+')"><b>Delete</b></span>'
@@ -180,7 +180,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			
 			var tds = [
 				toggle_html, 
-				'<div class="td_big"><span class="link" onMouseUp="$P().edit_event('+idx+')">' + self.getNiceEvent(item, col_width) + '</span></div>',
+				'<div class="td_big"><span class="link" onMouseUp="$P().edit_event('+idx+')">' + self.getNiceEvent(item, col_width) + '</span>' + self.getManagedBadge(item) + '</div>',
 				self.getNiceCategory( cat, col_width ),
 				self.getNicePlugin( plugin, col_width ),
 				self.getNiceGroup( group, item.target, col_width ),
@@ -326,6 +326,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			enabled: event.enabled,
 			catch_up: event.catch_up || false
 		};
+		
+		// only apply_config changes the other settings of a managed event
+		if (event.managed_by) stub = { id: event.id, enabled: event.enabled };
 		
 		app.api.post( 'app/update_event', stub, function(resp) {
 			app.showMessage('success', "Event '"+event.title+"' has been " + (event.enabled ? 'enabled' : 'disabled') + ".");
@@ -573,14 +576,17 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		// make local copy so edits don't affect main app list until save
 		this.event = deep_copy_object( event );
 		
+		// an event that apply_config manages is shown read-only
+		var managed = !!event.managed_by;
+		
 		var html = '';
-		app.setWindowTitle( "Editing Event \"" + event.title + "\"" );
+		app.setWindowTitle( (managed ? "Viewing Event \"" : "Editing Event \"") + event.title + "\"" );
 		this.div.removeClass('loading');
 		
 		var side_tabs = [];
 		side_tabs.push( ['events', "Schedule"] );
 		if (app.hasPrivilege('create_events')) side_tabs.push( ['new_event', "Add New Event"] );
-		side_tabs.push( ['edit_event', "Edit Event"] );
+		side_tabs.push( ['edit_event', managed ? "View Event" : "Edit Event"] );
 		
 		html += this.getSidebarTabs( 'edit_event', side_tabs );
 		
@@ -588,7 +594,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		html += '<div style="padding:20px;">';
 			html += '<div class="subtitle">';
-				html += 'Editing Event &ldquo;' + encode_text(event.title) + '&rdquo;';
+				html += (managed ? 'Viewing Event &ldquo;' : 'Editing Event &ldquo;') + encode_text(event.title) + '&rdquo;';
 				html += '<div class="subtitle_widget" style="margin-left:5px;"><a href="#History?sub=event_history&id='+event.id+'"><i class="fa-solid fa-circle-arrow-right">&nbsp;</i><b>Jump to History</b></a></div>';
 				html += '<div class="subtitle_widget"><a href="#History?sub=event_stats&id='+event.id+'"><i class="fa-solid fa-circle-arrow-right">&nbsp;</i><b>Jump to Stats</b></a></div>';
 				html += '<div class="clear"></div>';
@@ -598,6 +604,13 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		html += '<div style="padding:0px 20px 50px 20px">';
 		html += '<center>';
 		html += '<table style="margin:0;">';
+		html += '<tbody id="t_ee_fields">';
+		
+		if (managed) {
+			html += get_form_table_row( 'Managed By', '<div style="font-size:14px;"><i class="fa-solid fa-code-branch">&nbsp;</i>' + encode_text(event.managed_by) + '</div>' );
+			html += get_form_table_caption( "This event is managed by a configuration source through the apply_config API, so it can only be changed there.  Here you can run it, abort its jobs, and enable or disable it in the schedule." );
+			html += get_form_table_spacer();
+		}
 		
 		// Internal ID
 		if (this.isAdmin()) {
@@ -607,16 +620,17 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		}
 		
 		html += this.get_event_edit_html();
+		html += '</tbody><tbody>';
 		
 		html += '<tr><td colspan="2" align="center">';
 			html += '<div style="height:30px;"></div>';
 			
 			html += '<table><tr>';
 				// cancel
-				html += '<td><div class="button" style="width:110px; font-weight:normal;" onMouseUp="$P().cancel_event_edit()">Cancel</div></td>';
+				html += '<td><div class="button" style="width:110px; font-weight:normal;" onMouseUp="$P().cancel_event_edit()">' + (managed ? 'Back' : 'Cancel') + '</div></td>';
 				
 				// delete
-				if (app.hasPrivilege('delete_events')) {
+				if (app.hasPrivilege('delete_events') && !managed) {
 					html += '<td width="30">&nbsp;</td>';
 					html += '<td><div class="button" style="width:110px; font-weight:normal;" onMouseUp="$P().delete_event(\'edit\')">Delete Event...</div></td>';
 				}
@@ -634,20 +648,25 @@ Class.subclass( Page.Base, "Page.Schedule", {
 				}
 				
 				// save
-				html += '<td width="30">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_event()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				if (!managed) {
+					html += '<td width="30">&nbsp;</td>';
+					html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_event()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				}
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
 		
-		html += '</table>';
+		html += '</tbody></table>';
 		html += '</center>';
 		html += '</div>'; // table wrapper div
 		
 		html += '</div>'; // sidebar tabs
 		
 		this.div.html( html );
+		if (managed) this.setFieldsReadOnly( this.div.find('#t_ee_fields') );
 	},
+	
+
 	
 	do_copy_event: function() {
 		// make copy of event and jump into new workflow
@@ -660,6 +679,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		delete event.created;
 		delete event.modified;
 		delete event.username;
+		delete event.managed_by;
 		
 		// only administrators may give the copy an identity
 		if (!app.isAdmin()) delete event.identity;
