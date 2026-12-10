@@ -1,5 +1,9 @@
 # Cronicle Changelog
 
+## Unreleased
+
+- API URLs must use the canonical path `/api/<namespace>/<call>` or `/api/<namespace>/<call>/v1`, with the namespace in lower case. Any other path, such as one with `..`, percent encoding, a trailing slash or a prefix before `/api/`, gets HTTP 400 and runs nothing, so a proxy that checks access by path can no longer be passed with a path that runs another call. See [What's different from Cronicle v1](README.md#whats-different-from-cronicle-v1).
+
 ## Version v1.2.0
 
 - Configuration as code: the `apply_config` API makes the events (and optionally the categories) of a configuration source, such as a repository, match a complete list, with a dry run that returns the plan for a pull request comment. It needs the new `apply_config` privilege. Events and categories of a source are read-only in the web UI and the other API calls, except for running, aborting and the on/off switch. See [Configuration as Code](docs/ApplyConfig.md).
