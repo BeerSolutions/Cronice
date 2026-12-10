@@ -29,9 +29,24 @@ Everything in Cronicle v1 works as before. On top of it, this fork adds:
 
 ## Getting started
 
-Requirements: Linux or macOS, [Node.js](https://nodejs.org/en/download/) 22.12.0 or later, npm and git.
+Requirements: Linux or macOS and [Node.js](https://nodejs.org/en/download/) 22.12.0 or later.
 
-Install from source, as root or as a user that can write to the target directory:
+Install a release from the [release list](https://github.com/BeerSolutions/Cronice/releases), as root or as a user that can write to the target directory. Each release has a `cronice-<version>.tar.gz` with the production dependencies and the built web UI, so it needs neither npm nor git, and a `.sha256` file to check it:
+
+```sh
+VERSION=1.0.0
+curl -fLO https://github.com/BeerSolutions/Cronice/releases/download/v$VERSION/cronice-$VERSION.tar.gz
+curl -fLO https://github.com/BeerSolutions/Cronice/releases/download/v$VERSION/cronice-$VERSION.tar.gz.sha256
+sha256sum -c cronice-$VERSION.tar.gz.sha256
+mkdir -p /opt/cronicle
+tar xzf cronice-$VERSION.tar.gz -C /opt/cronicle --strip-components 1
+cd /opt/cronicle
+node bin/build.js dist
+```
+
+`node bin/build.js dist` creates `conf/` from `sample_conf/` with a generated `secret_key` and works offline. On macOS, use `shasum -a 256 -c` instead of `sha256sum -c`.
+
+Or install from source, which needs npm and git as well:
 
 ```sh
 git clone https://github.com/BeerSolutions/Cronice.git /opt/cronicle
@@ -49,9 +64,11 @@ bin/control.sh start
 
 Open `http://YOUR_SERVER_HOSTNAME:3012/` and sign in with the user `admin` and password `admin`. Change the password right away.
 
-Do not use the installer script from the Cronicle documentation: it downloads upstream Cronicle, not this fork (`control.sh upgrade`, which did the same, now only prints the update steps). To update a Cronice install, stop the service, run `git checkout sample_conf/config.json` (the build writes a generated `secret_key` into it), then `git pull`, `npm install` and `node bin/build.js dist`, and start it again. `npm install` also registers the boot service via `pixl-boot`; add `--ignore-scripts` if you do not want that.
+Do not use the installer script from the Cronicle documentation: it downloads upstream Cronicle, not this fork (`control.sh upgrade`, which did the same, now only prints the update steps). To update an install from a release, stop the service, remove its `node_modules` directory (so that no files of the old dependencies stay behind), unpack the new release over it as above, run `node bin/build.js dist` and start it again. The archive has no `conf`, `data` or `logs` directory, so unpacking it keeps yours, and the build does not touch an existing `conf/`.
 
-Cronice has no tagged releases of its own yet; the `v0.9.x` tags in the repository come from upstream.
+To update an install from source, stop the service, run `git checkout sample_conf/config.json` (the build writes a generated `secret_key` into it), then `git pull`, `npm install` and `node bin/build.js dist`, and start it again. `npm install` also registers the boot service via `pixl-boot`; add `--ignore-scripts` if you do not want that.
+
+Cronice versions start at 1.0.0 and are numbered independently of Cronicle (0.9.x); see the [changelog](CHANGELOG.md). Releases are built from version tags, see [Publishing a Release](docs/Development.md#publishing-a-release).
 
 ## Documentation
 

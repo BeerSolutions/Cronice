@@ -161,7 +161,9 @@ do
 	upgrade)
 		# the upstream installer would replace this fork with upstream Cronicle
 		echo "$0 $ARG: Not supported, this command would install upstream Cronicle over Cronice." >&2
-		echo "To update Cronice, stop it and run in $HOMEDIR:" >&2
+		echo "To update Cronice installed from a release, stop it, remove $HOMEDIR/node_modules," >&2
+		echo "unpack the new release over $HOMEDIR, run node bin/build.js dist and start it again." >&2
+		echo "To update Cronice installed from source, stop it and run in $HOMEDIR:" >&2
 		echo "  git checkout sample_conf/config.json && git pull && npm install && node bin/build.js dist" >&2
 		echo "then start it again. See README.md for details." >&2
 		exit 2
