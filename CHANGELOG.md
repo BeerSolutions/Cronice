@@ -1,6 +1,6 @@
 # Cronicle Changelog
 
-## Unreleased
+## Version v1.2.1
 
 - API URLs must use the canonical path `/api/<namespace>/<call>` or `/api/<namespace>/<call>/v1`, with the namespace in lower case. Any other path, such as one with `..`, percent encoding, a trailing slash or a prefix before `/api/`, gets HTTP 400 and runs nothing, so a proxy that checks access by path can no longer be passed with a path that runs another call. See [What's different from Cronicle v1](README.md#whats-different-from-cronicle-v1).
 
