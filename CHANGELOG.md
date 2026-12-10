@@ -1,5 +1,9 @@
 # Cronicle Changelog
 
+## Version v1.1.0
+
+- Single sign-on can admit accounts and give them privileges by the roles in an ID token claim (`role_claim`, `allowed_roles`, `role_privileges`).
+
 ## Version v1.0.0
 
 The first release of Cronice, a fork of Cronicle v0.9.149. Cronice versions are numbered on their own, starting at 1.0.0, so that they sort above every Cronicle v1 release (0.9.x) and are never mistaken for one.

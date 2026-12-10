@@ -57,6 +57,7 @@
 	* [User Configuration](#user-configuration)
 	* [Single Sign-On (OIDC)](#single-sign-on-oidc)
 		+ [Access policy](#access-policy)
+		+ [Roles](#roles)
 		+ [Accounts](#accounts)
 		+ [Sessions and revoking access](#sessions-and-revoking-access)
 		+ [Break-glass password login](#break-glass-password-login)
@@ -772,23 +773,54 @@ Cronicle can let users sign in to the web UI with an OpenID Connect identity pro
 | `allowed_users` | E-mail addresses of the accounts that may sign in, as an array or a comma separated string. |
 | `domain_claim` | ID token claim compared against `allowed_domains`.  The Google preset uses `hd`.  When unset, the domain of the verified e-mail address is used. |
 | `user_privileges` | Privileges per e-mail address (matched case insensitively), applied on every login.  See [Accounts](#accounts) below. |
+| `role_claim` | ID token claim that carries the roles of the account, as an array of strings or a single string, for example `https://cronicle.example.com/roles`.  Required by `allowed_roles` and `role_privileges`.  See [Roles](#roles) below. |
+| `allowed_roles` | Roles (matched case insensitively) of which an account must have at least one to sign in, as an array or a comma separated string. |
+| `role_privileges` | Privileges per role (matched case insensitively), applied on every login.  See [Roles](#roles) below. |
 | `local_login` | Keep password login for administrators as a break-glass path (default `true`).  Set to `false` to disable password login entirely. |
 
 The redirect URI (callback) is derived from [base_app_url](#base_app_url): `<base_app_url>/api/app/oidc_callback`, for example `https://cronicle.example.com/api/app/oidc_callback`.  Register exactly this URI with the provider, and make sure users open the UI through `base_app_url`, because the login state cookie is bound to that host.  Cronicle requests the `openid email profile` scopes, and needs `email` and `email_verified` claims in the ID token.
 
 ### Access policy
 
-Access is denied unless at least one of `allowed_domains` and `allowed_users` is set.  Both lists narrow access:
+Access is denied unless at least one of `allowed_domains`, `allowed_users` and `allowed_roles` is set.  Every list that is set narrows access:
 
 - With `allowed_domains` only, any verified account of those domains may sign in.
 - With `allowed_users` only, exactly the listed accounts may sign in.
-- With both, an account must belong to an allowed domain **and** be listed.  Being a member of the organization alone is not enough.
+- With `allowed_roles` only, any account with at least one of the roles may sign in (see [Roles](#roles)).
+- With several lists, an account must pass **all** of them: for example belong to an allowed domain **and** be listed.  Being a member of the organization alone is not enough.
 
 Unverified e-mail addresses (`email_verified` not true) are always refused.  So are addresses with `"`, `<`, `>` or `:` in them: Cronicle removes these characters from the e-mail addresses it stores, so such an address would be saved as a different one.
 
-Both lists may be given as arrays or as comma separated strings, which is what an environment override produces, for example `CRONICLE_oidc__allowed_domains=example.com,example.org`.  A value of any other type is a [configuration error](#configuration-errors), never an empty list.
+The lists may be given as arrays or as comma separated strings, which is what an environment override produces, for example `CRONICLE_oidc__allowed_domains=example.com,example.org`.  A value of any other type is a [configuration error](#configuration-errors), never an empty list.
 
 For Google, the domain is taken from the `hd` (hosted domain) claim, which Google only sets for Google Workspace and Cloud Identity accounts.  The suffix of the e-mail address is not used, because anyone can create a personal Google account with an address in any domain.  For the same reason the `google` preset requires `allowed_domains`: with `allowed_users` alone, a personal Google account registered with an organization address would be accepted.  To admit only some accounts of the organization, set both lists.  For other providers, set `domain_claim` if the provider has an equivalent claim, otherwise the domain of the verified e-mail address is compared, so only allow domains whose addresses the provider itself verifies.
+
+### Roles
+
+Many providers can put the roles or groups of an account in the ID token, usually in a custom claim whose name is a URL, so that it cannot clash with standard claims (in Auth0, for example, a post-login Action adds it).  Set `role_claim` to the name of that claim, then admit accounts by role, give them privileges by role, or both:
+
+```js
+{
+	"oidc": {
+		"issuer": "https://idp.example.com/",
+		"client_id": "cronicle",
+		"client_secret": "YOUR_CLIENT_SECRET",
+		"title": "Example IdP",
+		"role_claim": "https://cronicle.example.com/roles",
+		"allowed_roles": ["Admin", "Operator"],
+		"role_privileges": {
+			"Operator": { "run_events": 1, "abort_events": 1 },
+			"Admin": { "admin": 1 }
+		}
+	}
+}
+```
+
+The claim must be an array of strings or a single string.  An account without the claim, or with a claim of another type, has no roles, and with `allowed_roles` set its sign-in is refused.  Role names are compared in lower case.  `allowed_roles` alone is a complete access policy, and together with `allowed_domains` or `allowed_users` it narrows access further.  The e-mail address must still be verified (see [Access policy](#access-policy)), because accounts are linked and `user_privileges` are matched by it.
+
+`role_privileges` works like `user_privileges`: on every login the privileges of an account with at least one mapped role are reset to `default_privileges`, merged with the privileges of each of its roles in the order the roles appear in `role_privileges` (so a later role overrides a value set by an earlier one), and then with its entry in `user_privileges`, if any.  An account that no longer has any mapped role and has no `user_privileges` entry gets `default_privileges` at its next sign-in.  `role_claim` must be a claim name, and `role_privileges` an object of objects; `allowed_roles` or `role_privileges` without `role_claim` is a [configuration error](#configuration-errors).
+
+Roles are read from the ID token at sign-in.  Removing a role from an account at the provider takes effect at its next sign-in, while removing a role from `allowed_roles` (or changing `role_claim`) also ends its open sessions, see [Sessions and revoking access](#sessions-and-revoking-access).
 
 ### Accounts
 
@@ -808,7 +840,7 @@ While single sign-on is configured, the e-mail address on the **My Account** pag
 
 ### Sessions and revoking access
 
-A single sign-on session is an ordinary Cronicle session, valid for [session_expire_days](#user-configuration).  It remembers the e-mail address and domain claim it was created with, and every API request, session resume and real-time connection of the web UI checks them again against the current `allowed_domains` and `allowed_users`.  When the policy no longer allows them, or single sign-on has been removed or broken in the config, the session is deleted, its open real-time connections are closed, and the user has to sign in again.  Cronicle watches its config file, so an edit to the lists applies within seconds, while a change to an environment variable needs a restart.  A session also belongs to the account it was created for: when that account is deleted, the session ends, even if single sign-on later creates an account with the same username for someone else.
+A single sign-on session is an ordinary Cronicle session, valid for [session_expire_days](#user-configuration).  It remembers the e-mail address, domain claim and roles it was created with, and every API request, session resume and real-time connection of the web UI checks them again against the current `allowed_domains`, `allowed_users` and `allowed_roles`.  When the policy no longer allows them, or single sign-on has been removed or broken in the config, the session is deleted, its open real-time connections are closed, and the user has to sign in again.  Cronicle watches its config file, so an edit to the lists applies within seconds, while a change to an environment variable needs a restart.  A session also belongs to the account it was created for: when that account is deleted, the session ends, even if single sign-on later creates an account with the same username for someone else.
 
 The provider is not asked again during a session, so disabling the account at the provider does not end it.  To cut a user off immediately, disable the account in Cronicle (**Admin** → **Users**): this blocks its sessions and single sign-on at once.  API keys are separate from user accounts and stay valid, so disable or delete any API keys the user knows as well.
 
@@ -820,7 +852,7 @@ Too many wrong passwords within an hour ([max_failed_logins_per_hour](#user-conf
 
 ### Configuration errors
 
-When `oidc` is not empty but the configuration is invalid (no `client_id`, for example because its key is misspelled, no [base_app_url](#base_app_url), which the redirect URI is derived from, an unknown `preset`, no `issuer`, a list that is neither an array nor a string, neither list set, the `google` preset without `allowed_domains`, or an `oidc` value that is not an object, such as `true` or a string), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.  This includes an `oidc` object that only gets settings from the environment, such as `CRONICLE_oidc__client_secret` on its own.  Only an empty `oidc` (no value, `null`, `""`, `[]` or `{}`), `false` or `0`, or an `oidc` object with nothing but empty values (`""`, `null`, empty lists and objects), counts as no single sign-on.  Inside the object `false` and `0` are settings, as in `local_login: false`.
+When `oidc` is not empty but the configuration is invalid (no `client_id`, for example because its key is misspelled, no [base_app_url](#base_app_url), which the redirect URI is derived from, an unknown `preset`, no `issuer`, a list that is neither an array nor a string, none of `allowed_domains`, `allowed_users` and `allowed_roles` set, `allowed_roles` or `role_privileges` without `role_claim`, a `role_claim` that is not a string, `role_privileges` that are not an object of objects, the `google` preset without `allowed_domains`, or an `oidc` value that is not an object, such as `true` or a string), Cronicle logs the problem at startup and fails closed: every single sign-on login is refused, existing single sign-on sessions end, and password login keeps the single sign-on rules (administrators only, or nobody with `local_login: false`).  A typo never opens password login to everyone.  This includes an `oidc` object that only gets settings from the environment, such as `CRONICLE_oidc__client_secret` on its own.  Only an empty `oidc` (no value, `null`, `""`, `[]` or `{}`), `false` or `0`, or an `oidc` object with nothing but empty values (`""`, `null`, empty lists and objects), counts as no single sign-on.  Inside the object `false` and `0` are settings, as in `local_login: false`.
 
 If this locks everybody out, for example with `local_login: false` and a broken or unreachable provider, fix or remove the `oidc` configuration in the config file (picked up while running) or in the `CRONICLE_oidc__...` environment variables (which need a restart).  Setting `CRONICLE_oidc__local_login=true` restores password login for administrators.  API keys keep working throughout, as they do not use the login page.
 
