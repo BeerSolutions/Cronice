@@ -1,5 +1,9 @@
 # Cronicle Changelog
 
+## Unreleased
+
+- Configuration as code: the `apply_config` API makes the events (and optionally the categories) of a configuration source, such as a repository, match a complete list, with a dry run that returns the plan for a pull request comment. It needs the new `apply_config` privilege. Events and categories of a source are read-only in the web UI and the other API calls, except for running, aborting and the on/off switch. See [Configuration as Code](docs/ApplyConfig.md).
+
 ## Version v1.1.0
 
 - Single sign-on can admit accounts and give them privileges by the roles in an ID token claim (`role_claim`, `allowed_roles`, `role_privileges`).

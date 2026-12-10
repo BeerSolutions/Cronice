@@ -42,15 +42,16 @@ Class.add( Page.Admin, {
 		var self = this;
 		html += this.getBasicTable( this.categories, cols, 'category', function(cat, idx) {
 			var actions = [
-				'<span class="link" onMouseUp="$P().edit_category('+idx+')"><b>Edit</b></span>',
-				'<span class="link" onMouseUp="$P().delete_category('+idx+')"><b>Delete</b></span>'
+				'<span class="link" onMouseUp="$P().edit_category('+idx+')"><b>' + (cat.managed_by ? 'View' : 'Edit') + '</b></span>'
 			];
+			// a category that apply_config manages is removed from its source instead
+			if (!cat.managed_by) actions.push( '<span class="link" onMouseUp="$P().delete_category('+idx+')"><b>Delete</b></span>' );
 			
 			var cat_events = find_objects( app.schedule, { category: cat.id } );
 			var num_events = cat_events.length;
 			
 			var tds = [
-				'<div class="td_big"><span class="link" onMouseUp="$P().edit_category('+idx+')">' + self.getNiceCategory(cat, col_width) + '</span></div>',
+				'<div class="td_big"><span class="link" onMouseUp="$P().edit_category('+idx+')">' + self.getNiceCategory(cat, col_width) + '</span>' + self.getManagedBadge(cat) + '</div>',
 				'<div class="ellip" style="max-width:'+col_width+'px;">' + encode_entities(cat.description || '(No description)') + '</div>',
 				num_events ? commify( num_events ) : '(None)',
 				cat.max_children ? commify(cat.max_children) : '(No limit)',
@@ -206,34 +207,48 @@ Class.add( Page.Admin, {
 			]
 		);
 		
-		html += '<div style="padding:20px;"><div class="subtitle">Editing Category &ldquo;' + (this.category.title) + '&rdquo;</div></div>';
+		// a category that apply_config manages is shown read-only
+		var managed = !!this.category.managed_by;
+		
+		html += '<div style="padding:20px;"><div class="subtitle">' + (managed ? 'Viewing' : 'Editing') + ' Category &ldquo;' + (this.category.title) + '&rdquo;</div></div>';
 		
 		html += '<div style="padding:0px 20px 50px 20px">';
 		html += '<center>';
 		html += '<table style="margin:0;">';
+		html += '<tbody id="t_ec_fields">';
+		
+		if (managed) {
+			html += get_form_table_row( 'Managed By', '<div style="font-size:14px;"><i class="fa-solid fa-code-branch">&nbsp;</i>' + encode_text(this.category.managed_by) + '</div>' );
+			html += get_form_table_caption( "This category is managed by a configuration source through the apply_config API, so it can only be changed there." );
+			html += get_form_table_spacer();
+		}
 		
 		html += this.get_category_edit_html();
+		html += '</tbody><tbody>';
 		
 		html += '<tr><td colspan="2" align="center">';
 			html += '<div style="height:30px;"></div>';
 			
 			html += '<table><tr>';
-				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().cancel_category_edit()">Cancel</div></td>';
-				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_category_dialog()">Delete Category...</div></td>';
-				html += '<td width="50">&nbsp;</td>';
-				html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_category()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().cancel_category_edit()">' + (managed ? 'Back' : 'Cancel') + '</div></td>';
+				if (!managed) {
+					html += '<td width="50">&nbsp;</td>';
+					html += '<td><div class="button" style="width:130px; font-weight:normal;" onMouseUp="$P().show_delete_category_dialog()">Delete Category...</div></td>';
+					html += '<td width="50">&nbsp;</td>';
+					html += '<td><div class="button" style="width:130px;" onMouseUp="$P().do_save_category()"><i class="fa-regular fa-floppy-disk">&nbsp;&nbsp;</i>Save Changes</div></td>';
+				}
 			html += '</tr></table>';
 			
 		html += '</td></tr>';
 		
-		html += '</table>';
+		html += '</tbody></table>';
 		html += '</center>';
 		html += '</div>'; // table wrapper div
 		
 		html += '</div>'; // sidebar tabs
 		
 		this.div.html( html );
+		if (managed) this.setFieldsReadOnly( this.div.find('#t_ec_fields') );
 	},
 	
 	do_save_category: function() {

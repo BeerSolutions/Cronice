@@ -1,0 +1,180 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/BeerSolutions/Cronice/blob/master/docs/apply-config.schema.json",
+	"title": "Cronice apply_config request",
+	"description": "The complete list of the events (and optionally the categories) of one configuration source. See docs/ApplyConfig.md. The server checks the same rules, and more that depend on its state (plugins, categories, chain targets, release directories).",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [ "source", "events" ],
+	"properties": {
+		"source": {
+			"description": "Name of the configuration source, such as the repository. Cronice changes and deletes only the objects of this source.",
+			"type": "string",
+			"pattern": "^[A-Za-z0-9][A-Za-z0-9_./-]{0,99}$"
+		},
+		"dry_run": {
+			"description": "Only return the plan, without changing anything.",
+			"type": "boolean"
+		},
+		"events": {
+			"description": "Every event of the source. An event of the source that is not listed is deleted, so an empty list deletes them all.",
+			"type": "array",
+			"items": { "$ref": "#/$defs/event" }
+		},
+		"categories": {
+			"description": "Every category of the source. Without this property the categories are left as they are.",
+			"type": "array",
+			"items": { "$ref": "#/$defs/category" }
+		}
+	},
+	"$defs": {
+		"id": {
+			"type": "string",
+			"pattern": "^[a-z0-9_]+$"
+		},
+		"switch": {
+			"description": "Saved as 1 or 0.",
+			"anyOf": [ { "type": "boolean" }, { "type": "integer", "minimum": 0 } ]
+		},
+		"count": {
+			"type": "integer",
+			"minimum": 0
+		},
+		"text": {
+			"type": "string",
+			"pattern": "^[^<>]*$"
+		},
+		"emails": {
+			"type": "string",
+			"pattern": "^[A-Za-z0-9_@.,\\s-]*$"
+		},
+		"web_hook": {
+			"type": "string",
+			"pattern": "(^$|[Hh][Tt][Tt][Pp][Ss]?://\\S+)$"
+		},
+		"timing_values": {
+			"type": "array",
+			"items": { "type": "integer" }
+		},
+		"event": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [ "id", "title", "enabled", "category", "target", "plugin" ],
+			"properties": {
+				"id": { "$ref": "#/$defs/id", "description": "Stable ID of the event. It names the event in the API, in chain reactions and in the subject of its workload identity tokens (event:<id>)." },
+				"title": { "type": "string", "pattern": "^[^<>]*\\S[^<>]*$" },
+				"enabled": { "$ref": "#/$defs/switch" },
+				"category": { "type": "string", "pattern": "^[A-Za-z0-9_]+$", "description": "ID of an existing category, or of one in categories." },
+				"target": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "ID of a server group, or a hostname." },
+				"plugin": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+				"params": {
+					"description": "Plugin parameters: only those that the plugin defines.",
+					"type": "object",
+					"additionalProperties": { "type": [ "string", "number", "boolean" ] }
+				},
+				"timing": {
+					"description": "When the event runs. false runs it on demand only.",
+					"anyOf": [
+						{ "const": false },
+						{
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"years": { "allOf": [ { "$ref": "#/$defs/timing_values" }, { "items": { "minimum": 1 } } ] },
+								"months": { "allOf": [ { "$ref": "#/$defs/timing_values" }, { "items": { "minimum": 1, "maximum": 12 } } ] },
+								"days": { "allOf": [ { "$ref": "#/$defs/timing_values" }, { "items": { "minimum": 1, "maximum": 31 } } ] },
+								"weekdays": { "allOf": [ { "$ref": "#/$defs/timing_values" }, { "items": { "minimum": 0, "maximum": 6 } } ] },
+								"hours": { "allOf": [ { "$ref": "#/$defs/timing_values" }, { "items": { "minimum": 0, "maximum": 23 } } ] },
+								"minutes": { "allOf": [ { "$ref": "#/$defs/timing_values" }, { "items": { "minimum": 0, "maximum": 59 } } ] }
+							}
+						}
+					]
+				},
+				"timezone": { "type": "string", "description": "IANA time zone. Defaults to the time zone of the server." },
+				"algo": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+				"multiplex": { "$ref": "#/$defs/switch" },
+				"stagger": { "$ref": "#/$defs/count" },
+				"max_children": { "$ref": "#/$defs/count" },
+				"timeout": { "$ref": "#/$defs/count" },
+				"catch_up": { "$ref": "#/$defs/switch" },
+				"detached": { "$ref": "#/$defs/switch" },
+				"queue": { "$ref": "#/$defs/switch" },
+				"queue_max": { "$ref": "#/$defs/count" },
+				"chain": { "type": "string", "pattern": "^[A-Za-z0-9_]*$", "description": "Event to run after a successful job." },
+				"chain_error": { "type": "string", "pattern": "^[A-Za-z0-9_]*$", "description": "Event to run after a failed job." },
+				"chain_params": { "type": "object" },
+				"notify_success": { "$ref": "#/$defs/emails" },
+				"notify_fail": { "$ref": "#/$defs/emails" },
+				"web_hook": { "$ref": "#/$defs/web_hook" },
+				"cpu_limit": { "$ref": "#/$defs/count" },
+				"cpu_sustain": { "$ref": "#/$defs/count" },
+				"memory_limit": { "$ref": "#/$defs/count" },
+				"memory_sustain": { "$ref": "#/$defs/count" },
+				"log_max_size": { "$ref": "#/$defs/count" },
+				"retries": { "$ref": "#/$defs/count" },
+				"retry_delay": { "$ref": "#/$defs/count" },
+				"notes": { "$ref": "#/$defs/text" },
+				"identity": {
+					"description": "Workload identity of the jobs. See docs/WorkloadIdentity.md for the properties of each provider.",
+					"anyOf": [
+						{ "const": false },
+						{ "type": "null" },
+						{
+							"type": "object",
+							"required": [ "provider" ],
+							"properties": {
+								"provider": { "enum": [ "", "gcp", "aws", "azure" ] },
+								"audience": { "type": "string" },
+								"service_account": { "type": "string" },
+								"token_lifetime": { "type": "integer", "minimum": 600, "maximum": 43200 },
+								"role_arn": { "type": "string" },
+								"client_id": { "type": "string" },
+								"tenant_id": { "type": "string" }
+							},
+							"additionalProperties": false
+						}
+					]
+				},
+				"release": {
+					"description": "Release source of the event. See docs/Releases.md.",
+					"anyOf": [
+						{ "const": false },
+						{ "type": "null" },
+						{
+							"type": "object",
+							"required": [ "provider", "repo", "asset", "slug" ],
+							"additionalProperties": false,
+							"properties": {
+								"provider": { "const": "github" },
+								"repo": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$" },
+								"asset": { "type": "string", "pattern": "^[A-Za-z0-9._+*?{}-]{1,200}\\.(tar\\.gz|tgz)$" },
+								"slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" }
+							}
+						}
+					]
+				}
+			}
+		},
+		"category": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [ "id", "title", "enabled" ],
+			"properties": {
+				"id": { "$ref": "#/$defs/id" },
+				"title": { "type": "string", "pattern": "^[^<>]*\\S[^<>]*$" },
+				"description": { "$ref": "#/$defs/text" },
+				"enabled": { "anyOf": [ { "type": "boolean" }, { "enum": [ 0, 1 ] } ] },
+				"max_children": { "$ref": "#/$defs/count" },
+				"notify_success": { "$ref": "#/$defs/emails" },
+				"notify_fail": { "$ref": "#/$defs/emails" },
+				"web_hook": { "$ref": "#/$defs/web_hook" },
+				"cpu_limit": { "$ref": "#/$defs/count" },
+				"cpu_sustain": { "$ref": "#/$defs/count" },
+				"memory_limit": { "$ref": "#/$defs/count" },
+				"memory_sustain": { "$ref": "#/$defs/count" },
+				"log_max_size": { "$ref": "#/$defs/count" },
+				"color": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }
+			}
+		}
+	}
+}

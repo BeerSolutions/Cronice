@@ -28,6 +28,7 @@
 		+ [get_identity_keys](#get_identity_keys)
 		+ [rotate_identity_keys](#rotate_identity_keys)
 		+ [get_release_status](#get_release_status)
+		+ [apply_config](#apply_config)
 	* [Event Data Format](#event-data-format)
 		+ [Event Timing Object](#event-timing-object)
 		+ [Event Release Object](#event-release-object)
@@ -331,7 +332,7 @@ In addition to the [Standard Response Format](APIReference.md#standard-response-
 /api/app/update_event/v1
 ```
 
-This updates an existing event given its ID, replacing any properties you specify.  API Keys require the `edit_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
+This updates an existing event given its ID, replacing any properties you specify.  An event that a [configuration source](ApplyConfig.md#managed-events-and-categories) manages (with `managed_by`) can only be enabled or disabled here.  API Keys require the `edit_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -408,7 +409,7 @@ See the [Standard Response Format](APIReference.md#standard-response-format) for
 /api/app/delete_event/v1
 ```
 
-This deletes an existing event given its ID.  Note that the event must not have any active jobs still running (or else an error will be returned).  Only administrators can delete an event with a [workload identity](WorkloadIdentity.md#who-can-change-it).  API Keys require the `delete_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
+This deletes an existing event given its ID.  Note that the event must not have any active jobs still running (or else an error will be returned).  Only administrators can delete an event with a [workload identity](WorkloadIdentity.md#who-can-change-it), and an event that a [configuration source](ApplyConfig.md#managed-events-and-categories) manages is deleted by removing it from the source.  API Keys require the `delete_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -957,6 +958,14 @@ Example response:
 
 `enabled` tells whether release sources are enabled on the server.  `status` is `null` when the event has no release source.  `repo` and `asset_pattern` name the source of the event.  `version` is the current version on disk when this source installed it, and empty otherwise (a version that another source left in the directory is not shown), `verified` tells whether the installed asset had a matching `.sha256`, `installed` and `checked` are Epoch seconds, and `error` describes the last failed check.
 
+### apply_config
+
+```
+/api/app/apply_config/v1
+```
+
+This makes the events (and optionally the categories) of a configuration source, such as a repository, match the complete list given: it creates, changes and deletes only the objects of that source, and with `dry_run` returns the plan without changing anything.  API Keys require the `apply_config` privilege to change anything (a dry run takes any valid key), and cannot have category or server group limits.  Only HTTP POST (JSON data) is acceptable.  See [Configuration as Code](ApplyConfig.md) for the parameters, the response, the validation and an example CI workflow.
+
 ## Event Data Format
 
 Here are descriptions of all the properties in the event object, which is common in many API calls:
@@ -982,6 +991,7 @@ Here are descriptions of all the properties in the event object, which is common
 | `max_children` | Number | The total amount of concurrent jobs allowed to run. See [Event Concurrency](WebUI.md#event-concurrency). |
 | `memory_limit` | Number | Limit the memory usage to the specified amount, in bytes. See [Event Resource Limits](WebUI.md#event-resource-limits). |
 | `memory_sustain` | Number | Only abort if the memory limit is exceeded for this many seconds. See [Event Resource Limits](WebUI.md#event-resource-limits). |
+| `managed_by` | String | The configuration source that manages the event, set only by [apply_config](ApplyConfig.md).  Such an event can only be changed there. |
 | `modified` | Number | The date/time of the event's last modification, in Epoch seconds. |
 | `multiplex` | Boolean | Specifies whether the event has [Multiplexing](WebUI.md#multiplexing) mode is enabled or not. |
 | `notes` | String | Text notes saved with the event, included in e-mail notifications. See [Event Notes](WebUI.md#event-notes). |

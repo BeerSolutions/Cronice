@@ -713,7 +713,8 @@ Cronicle has a simple user login and management system, which is built on the [p
 			"delete_events": 1,
 			"run_events": 0,
 			"abort_events": 0,
-			"state_update": 0
+			"state_update": 0,
+			"apply_config": 0
 		}
 	}
 }
@@ -732,6 +733,7 @@ The `default_privileges` object specifies which privileges new accounts will rec
 | `run_events` | User is allowed to run events on-demand by clicking the "Run" button in the UI. |
 | `abort_events` | User is allowed to abort jobs in progress, even those for events created by others. |
 | `state_update` | User is allowed to enable or disable the primary scheduler. |
+| `apply_config` | User or API Key is allowed to apply a configuration from a repository with [apply_config](ApplyConfig.md).  This decides what the events of the configuration run and with which workload identity, so it is as powerful as `admin` for those events: give it only to the API Key of a CI job. |
 
 By default new users have the `create_events`, `edit_events` and `delete_events` privileges, and nothing else.  Note that when an administrator creates new accounts via the UI, (s)he can customize the privileges at that point.  The configuration only sets the defaults.
 

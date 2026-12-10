@@ -129,9 +129,11 @@ Here are the actions you can run on each event from the Schedule tab:
 | Action | Description |
 |--------|-------------|
 | **Run** | Immediately runs the event (starts an on-demand job), regardless of the event's timing settings. |
-| **Edit** | This jumps over to the [Edit Event Tab](WebUI.md#edit-event-tab) to edit the event. |
+| **Edit** | This jumps over to the [Edit Event Tab](WebUI.md#edit-event-tab) to edit the event.  For an event that a configuration source manages, this is **View**, and the tab is read-only. |
 | **Stats** | This jumps over to the [Event Stats Tab](WebUI.md#event-stats-tab) to see statistics about the event and past jobs. |
 | **History** | This jumps over to the [Event History Tab](WebUI.md#event-history-tab) to see the event's history of completed jobs. |
+
+Events that a configuration source manages through [apply_config](ApplyConfig.md) show the name of the source next to their title.  They can be run, switched on and off with the checkbox, and their jobs aborted, but they are changed and deleted only in the source (see [Managed Events and Categories](ApplyConfig.md#managed-events-and-categories)).  The same holds for categories in the Categories tab.
 
 ### Edit Event Tab
 
