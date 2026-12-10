@@ -1,6 +1,6 @@
 {
 	"name": "Cronicle",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"private": true,
 	"description": "A simple, distributed task scheduler and runner with a web based UI.",
 	"author": "Joseph Huckaby <jhuckaby@gmail.com>",

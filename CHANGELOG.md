@@ -1,6 +1,6 @@
 # Cronicle Changelog
 
-## Unreleased
+## Version v1.2.0
 
 - Configuration as code: the `apply_config` API makes the events (and optionally the categories) of a configuration source, such as a repository, match a complete list, with a dry run that returns the plan for a pull request comment. It needs the new `apply_config` privilege. Events and categories of a source are read-only in the web UI and the other API calls, except for running, aborting and the on/off switch. See [Configuration as Code](docs/ApplyConfig.md).
 
