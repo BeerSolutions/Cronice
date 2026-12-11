@@ -1,6 +1,6 @@
 # Cronicle Changelog
 
-## Unreleased
+## Version v1.3.0
 
 - The release callback can have an unguessable path, as the webhook path of a Flux Receiver: with `releases.callback_token` set, it is `/release-callback/<hex SHA-256 of the token>`, and every other path, `/release-callback` included, gets the same answer as an unknown path (`404`, or `400` for a JSON body that does not parse) before the callback sees the request. The HMAC signature stays required, and without the token the callback stays at `/release-callback`. See [Callback Path Token](docs/Releases.md#callback-path-token).
 
