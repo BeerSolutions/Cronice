@@ -446,7 +446,7 @@ The issuer (`iss` claim) of the [Workload Identity](WorkloadIdentity.md) tokens 
 
 ### releases
 
-Settings for [release sources](Releases.md): a base directory for downloaded releases, the polling interval, how many versions to keep, the shared secret of the release callback, and GitHub credentials.  Release sources are disabled while `base_dir` is empty.  See [Release Sources](Releases.md#configuration) for all properties.
+Settings for [release sources](Releases.md): a base directory for downloaded releases, the polling interval, how many versions to keep, the shared secret of the release callback and the token of its path, and GitHub credentials.  Release sources are disabled while `base_dir` is empty.  See [Release Sources](Releases.md#configuration) for all properties.
 
 ```js
 "releases": {
@@ -454,6 +454,7 @@ Settings for [release sources](Releases.md): a base directory for downloaded rel
 	"poll_interval": 300,
 	"keep_versions": 3,
 	"callback_secret": "",
+	"callback_token": "",
 	"github": {
 		"api_url": "https://api.github.com",
 		"token": "",

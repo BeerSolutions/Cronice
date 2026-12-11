@@ -45,6 +45,7 @@
 		"poll_interval": 300,
 		"keep_versions": 3,
 		"callback_secret": "",
+		"callback_token": "",
 		"github": {
 			"api_url": "https://api.github.com",
 			"token": "",

@@ -1,5 +1,9 @@
 # Cronicle Changelog
 
+## Unreleased
+
+- The release callback can have an unguessable path, as the webhook path of a Flux Receiver: with `releases.callback_token` set, it is `/release-callback/<hex SHA-256 of the token>`, and every other path, `/release-callback` included, gets the `404` of an unknown path before the callback sees the request. The HMAC signature stays required, and without the token the callback stays at `/release-callback`. See [Callback Path Token](docs/Releases.md#callback-path-token).
+
 ## Version v1.2.1
 
 - API URLs must use the canonical path `/api/<namespace>/<call>` or `/api/<namespace>/<call>/v1`, with the namespace in lower case. Any other path, such as one with `..`, percent encoding, a trailing slash or a prefix before `/api/`, gets HTTP 400 and runs nothing, so a proxy that checks access by path can no longer be passed with a path that runs another call. See [What's different from Cronicle v1](README.md#whats-different-from-cronicle-v1).
