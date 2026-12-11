@@ -36,7 +36,7 @@ Requirements: Linux or macOS and [Node.js](https://nodejs.org/en/download/) 22.1
 Install a release from the [release list](https://github.com/BeerSolutions/Cronice/releases), as root or as a user that can write to the target directory. Each release has a `cronice-<version>.tar.gz` with the production dependencies and the built web UI, so it needs neither npm nor git, and a `.sha256` file to check it:
 
 ```sh
-VERSION=1.3.0
+VERSION=1.4.0
 curl -fLO https://github.com/BeerSolutions/Cronice/releases/download/v$VERSION/cronice-$VERSION.tar.gz
 curl -fLO https://github.com/BeerSolutions/Cronice/releases/download/v$VERSION/cronice-$VERSION.tar.gz.sha256
 sha256sum -c cronice-$VERSION.tar.gz.sha256
