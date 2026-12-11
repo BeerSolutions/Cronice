@@ -52,6 +52,7 @@ Add a `releases` object to `conf/config.json`:
 	"poll_interval": 300,
 	"keep_versions": 3,
 	"callback_secret": "",
+	"callback_token": "",
 	"github": {
 		"api_url": "https://api.github.com",
 		"token": "",
@@ -67,6 +68,7 @@ Add a `releases` object to `conf/config.json`:
 | `poll_interval` | `300` | Seconds between checks of all release sources (minimum `60`). |
 | `keep_versions` | `3` | Number of most recently activated versions to keep per source (minimum `2`).  Jobs on other servers are known to the primary from their status reports, so the version a remote job has just started with must survive one more release without that report. |
 | `callback_secret` | (empty) | Shared secret of the [release callback](#release-callback), at least 16 characters.  The callback endpoint only exists while this is set. |
+| `callback_token` | (empty) | Token that makes the path of the [release callback](#callback-path-token) unguessable, at least 16 characters.  The callback is then `/release-callback/<hex SHA-256 of the token>`, and `/release-callback` is an unknown path.  It needs `callback_secret`: the signature stays required. |
 | `github.api_url` | `https://api.github.com` | GitHub REST API base URL.  Change it for GitHub Enterprise Server (`https://github.example.com/api/v3`). |
 | `github.token` | (empty) | Token for the GitHub API, used when `app_id` is empty. |
 | `github.app_id` | (empty) | GitHub App ID (or client ID).  When set, Cronicle authenticates as the app. |
@@ -77,6 +79,7 @@ Keep secrets out of the event definitions: they only live in the configuration f
 ```sh
 CRONICLE_releases__github__token=github_pat_...
 CRONICLE_releases__callback_secret=...
+CRONICLE_releases__callback_token=...
 ```
 
 Make the configuration file readable only by the user Cronicle runs as (mode `0600`).  Jobs do not inherit the `CRONICLE_*` variables of the Cronicle process (see [Environment Variables](CommandLine.md#environment-variables)), so they do not see a secret passed this way either.
@@ -194,6 +197,12 @@ With `callback_secret` set, Cronicle accepts:
 POST /release-callback
 ```
 
+or, with [`callback_token`](#callback-path-token) set as well:
+
+```
+POST /release-callback/<hex SHA-256 of callback_token>
+```
+
 The request is a GitHub `release` webhook, or the same thing sent by a CI job.  A valid request only means "check this repository now": Cronicle then runs exactly the same check as a poll.  Nothing else from the request is used: not the release, tag, asset IDs or URLs in the payload, and nothing from the request ever reaches a file path or command.
 
 The request must have:
@@ -206,11 +215,27 @@ Cronicle answers every request to this path with `202 Accepted`, whatever its me
 
 One secret for all repositories (instead of one per source) means that a single GitHub organization webhook covers every repository, and the secret never has to be stored next to event definitions.  A leaked secret only allows asking for checks that polling would do anyway, within the rate limit.
 
+### Callback Path Token
+
+With `callback_token` set, the callback path also carries a secret, the way the webhook path of a [Flux](https://fluxcd.io/flux/components/notification/receivers/) `Receiver` does (`/hook/sha256sum(token+name+namespace)`).  The path is the lowercase hex SHA-256 digest of the token:
+
+```sh
+TOKEN=$(head -c 32 /dev/urandom | sha256sum | cut -d ' ' -f 1)
+printf '%s' "$TOKEN" | sha256sum | cut -d ' ' -f 1
+# 3f0c...e9a1 (64 characters): the callback is POST /release-callback/3f0c...e9a1
+```
+
+Use a random token of at least 32 characters, other than `callback_secret`.  The path takes the digest rather than the token, so the token itself never appears in a URL: not in the web server log, the log of a proxy, or the webhook settings and deliveries on GitHub.  The digest is still the address of the callback, so keep the URL as private as the token.
+
+A request to any other path, such as `/release-callback`, a digest of another token or the digest in upper case, gets the `404 Not Found` of every unknown path from the web server, before the callback looks at the request: it is not checked for a signature and counts towards no limit.  So nobody who does not know the URL learns that the callback exists.  The digest in the path is compared in constant time.  A request to the right path is then handled as described above, and still needs a valid signature: the path only hides the endpoint, it does not authenticate the request.
+
+Without `callback_token` the callback stays at `/release-callback`.  To switch, set the token, restart Cronicle, and change the URL in the webhook and in the CI steps: until they use the new URL, their requests get `404` and the next poll does their checks.  To rotate the token, do the same with a new one.
+
 ### GitHub Webhook
 
 In the repository (or organization) settings, add a webhook:
 
-- **Payload URL**: `https://cronicle.example.com/release-callback`
+- **Payload URL**: `https://cronicle.example.com/release-callback`, or with `callback_token` set, `https://cronicle.example.com/release-callback/<digest>`
 - **Content type**: `application/json` (form encoded payloads are ignored)
 - **Secret**: the `callback_secret`
 - **Events**: *Let me select individual events*, then **Releases** only
@@ -225,23 +250,24 @@ A CI job can send the same request after it publishes a release, for example in 
 - name: Notify Cronicle
   env:
     CALLBACK_SECRET: ${{ secrets.CRONICLE_CALLBACK_SECRET }}
+    CALLBACK_URL: ${{ secrets.CRONICLE_CALLBACK_URL }}
   run: |
     body='{"repository":{"full_name":"${{ github.repository }}"}}'
     signature=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$CALLBACK_SECRET" -hex | sed 's/^.* //')
-    curl -fsS -X POST https://cronicle.example.com/release-callback \
+    curl -fsS -X POST "$CALLBACK_URL" \
       -H 'Content-Type: application/json' \
       -H 'X-GitHub-Event: release' \
       -H "X-Hub-Signature-256: sha256=$signature" \
       --data-binary "$body"
 ```
 
-The body must be sent byte for byte as it was signed (`--data-binary`).
+The body must be sent byte for byte as it was signed (`--data-binary`).  `CRONICLE_CALLBACK_URL` is `https://cronicle.example.com/release-callback`, or `https://cronicle.example.com/release-callback/<digest>` with `callback_token` set.  Keep it in a secret as well when it holds the digest, so it is masked in the job log.
 
 ### Exposing Only the Callback Path
 
 The callback is the only part of Cronicle that is meant to be reachable from the internet.  Keep the UI, the API and the server-to-server ports on the internal network, and publish only this one path through your reverse proxy or tunnel, the same way as other single-purpose public endpoints (an OIDC discovery path of a cluster API server, or the webhook receiver path of a GitOps controller):
 
-- match the path exactly: `^/release-callback$`
+- match the path exactly: `^/release-callback$`, or with `callback_token` set, the prefix `/release-callback/`, for example `^/release-callback/[0-9a-f]{64}$`.  The proxy does not need to know the token: Cronicle answers every other digest with `404`.
 - allow only `POST` (block every other method, including `OPTIONS`)
 - require the `X-Hub-Signature-256` header and `Content-Type: application/json`
 - limit the body size to 256 KB (release payloads are tens of KB)
@@ -258,6 +284,7 @@ server {
 	listen 443 ssl;
 	server_name cronicle-hooks.example.com;
 
+	# with callback_token set: location ~ ^/release-callback/[0-9a-f]{64}$ {
 	location = /release-callback {
 		limit_except POST { deny all; }
 		client_max_body_size 256k;
@@ -273,7 +300,7 @@ server {
 }
 ```
 
-With a tunnel or ingress that routes by path, the rule is the same: one route for the regular expression `^/release-callback$` to Cronicle, and no route for anything else.  Many tunnel connectors route only by host name and path, and cannot filter by method or body size.  Then add rules in the web application firewall in front of the tunnel instead: for the callback host name, block every request whose method is not `POST`, that has no `X-Hub-Signature-256` header, whose `Content-Type` is not `application/json` or whose body is larger than 256 KB, and add a rate limiting rule per client IP address.
+With a tunnel or ingress that routes by path, the rule is the same: one route for the regular expression `^/release-callback$` (or `^/release-callback/[0-9a-f]{64}$` with `callback_token` set) to Cronicle, and no route for anything else.  Many tunnel connectors route only by host name and path, and cannot filter by method or body size.  Then add rules in the web application firewall in front of the tunnel instead: for the callback host name, block every request whose method is not `POST`, that has no `X-Hub-Signature-256` header, whose `Content-Type` is not `application/json` or whose body is larger than 256 KB, and add a rate limiting rule per client IP address.
 
 The web server inside Cronicle reads and buffers the whole request body before any handler runs, and it has no per-path body limit.  Two `WebServer` settings protect the Cronicle process itself, whatever is in front of it:
 
@@ -287,6 +314,7 @@ The web server inside Cronicle reads and buffers the whole request body before a
 | Forged request makes Cronicle install attacker-chosen code | The request selects nothing.  Cronicle installs only what it selects itself from the GitHub API of the configured repository, with the configured credentials, verified with `.sha256` when present. |
 | Forged request triggers work | HMAC-SHA256 signature over the raw body, compared with `crypto.timingSafeEqual`; unsigned requests are dropped before any lookup or API call. |
 | Probing for valid secrets, repositories or sources | One answer for every outcome (`202 Accepted`), work happens after the answer, reasons only in the server log. |
+| Finding the callback | With `callback_token` set, the path holds the SHA-256 digest of a random token, compared in constant time; every other path is `404`, the same as any unknown path, so the endpoint cannot be found by scanning.  The token is never part of a URL, so it is not in any log; the digest is, in the debug log of the web server and in proxy logs, as every request path is. |
 | Request data reaching file paths, commands or URLs | The repository name is only a lookup key among the configured sources; API calls use the configured spelling.  Versions come from the GitHub API and must be safe directory names. |
 | Replay of a valid webhook | Anyone who sees a signed delivery can send it again (on GitHub, every administrator of the repository sees it under Recent Deliveries).  A repeated check of an unchanged repository does nothing (`304 Not Modified`, version already current), but replays use up the limit of that repository: its genuine deliveries may be answered `429` for up to a minute, and the next poll checks it anyway.  Other repositories are not affected. |
 | Flooding | Unsigned requests trigger no check, but each costs a buffered body and one HMAC, and a body that is not valid JSON is also written in full to the web server error log (`WebServer.log`), so a flood fills the disk of the server as fast as it is sent.  Limit them in front of Cronicle (method, headers, body size and requests per IP address, see above) and with `http_max_upload_size` and `http_request_timeout`.  The limits only slow this down: with the example above, a client that sends 256 KB bodies of invalid JSON with a forged signature header still adds up to about 7.5 MB per minute and IP address to the log (about 11 GB per day) before the nightly [log archive](Configuration.md#log_archive_path), so also rotate `WebServer.log` by size, or keep that much free disk space.  Signed requests are limited to 30 per minute per repository and to one check per repository every 10 seconds, and parallel requests fold into one check, so a release is never downloaded twice. |

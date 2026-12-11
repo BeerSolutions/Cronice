@@ -71,7 +71,7 @@ An API Key with the `apply_config` privilege sets the events of its configuratio
 
 ## Release callback
 
-The optional release callback (`POST /release-callback`) is the only Cronicle endpoint meant to be reachable from the internet.  It is authenticated with an HMAC-SHA256 signature, answers every request the same way, and can only ask for an early check of a configured repository: it never chooses what gets installed.  Expose only that exact path through your reverse proxy or tunnel.  See the [callback threat model](Releases.md#callback-threat-model).
+The optional release callback (`POST /release-callback`, or `POST /release-callback/<digest>` with a path token) is the only Cronicle endpoint meant to be reachable from the internet.  It is authenticated with an HMAC-SHA256 signature, answers every request the same way, and can only ask for an early check of a configured repository: it never chooses what gets installed.  Set `releases.callback_token` so that the path cannot be guessed, and expose only that path through your reverse proxy or tunnel.  See the [callback threat model](Releases.md#callback-threat-model).
 
 ## Cluster authentication
 
