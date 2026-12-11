@@ -25,6 +25,7 @@
 			- [Event Options](#event-options)
 				* [Run All Mode](#run-all-mode)
 				* [Detached Mode](#detached-mode)
+				* [Isolated Mode](#isolated-mode)
 				* [Allow Queued Jobs](#allow-queued-jobs)
 				* [Chain Reaction](#chain-reaction)
 			- [Event Time Machine](#event-time-machine)
@@ -255,6 +256,10 @@ Please use this mode with caution, and only when truly needed, as there are down
 Detached jobs are resumed after a restart of the Cronicle daemon only on Linux, where Cronicle can check in `/proc` that their process is still the one it started (see [Job State Files](Configuration.md#job-state-files)).  When it cannot check this, the job finishes as interrupted when the daemon restarts, while its process runs on unmonitored: its output and result are lost, and an event with [Run All Mode](WebUI.md#run-all-mode) starts a second run at once, next to the first one.  This happens on systems without `/proc` (such as macOS), and for detached jobs started by an earlier version from another directory than the one Cronicle runs from now (such as an install whose release directory is switched by a symlink).  Jobs started by this version are recognized by the start time of their process, wherever Cronicle runs from, as long as it still uses the same `log_dir` and `queue_dir` (full paths, or directories that the releases share).  Before upgrading or restarting on such a system, let detached jobs finish, or disable the events that use Run All Mode.
 
 It is much better to design your jobs to be interrupted, if at all possible.  Note that Cronicle will re-run interrupted jobs if they have [Run All Mode](WebUI.md#run-all-mode) set.  So Detached Mode should only be needed in very special circumstances.
+
+##### Isolated Mode
+
+When **Isolated (Temporary User)** is enabled on an event, each of its jobs runs as a temporary user that systemd creates when the job starts and removes when it ends, so no other job can read its workload identity token, log, working directory or release.  It needs Linux with systemd and Cronice running as root, and cannot be combined with Detached Mode.  On an event with a workload identity, only administrators can change it.  See [Job Isolation](Isolation.md).
 
 ##### Allow Queued Jobs
 

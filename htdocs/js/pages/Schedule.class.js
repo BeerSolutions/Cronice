@@ -992,6 +992,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			'<div style="margin-top:10px"><input type="checkbox" id="fe_ee_detached" value="1" '+(event.detached ? 'checked="checked"' : '')+'/><label for="fe_ee_detached">Detached (Uninterruptible)</label></div>' + 
 			'<div class="caption">Run event as a detached background process that is never interrupted.</div>' + 
 			
+			'<div style="margin-top:10px"><input type="checkbox" id="fe_ee_isolated" value="1" '+(event.isolated ? 'checked="checked"' : '')+(this.is_identity_locked() ? ' disabled="disabled"' : '')+' onChange="$P().update_identity_user_warning()"/><label for="fe_ee_isolated">Isolated (Temporary User)</label></div>' + 
+			'<div class="caption">Run each job as a temporary user that exists only while it runs, so no other job can read its token, log or working directory.</div>' + 
+			
 			'<div style="margin-top:10px"><input type="checkbox" id="fe_ee_queue" value="1" '+(event.queue ? 'checked="checked"' : '')+' onChange="$P().setGroupVisible(\'eq\',this.checked)"/><label for="fe_ee_queue">Allow Queued Jobs</label></div>' + 
 			'<div class="caption">Jobs that cannot run immediately will be queued.</div>'
 		);
@@ -1228,10 +1231,12 @@ Class.subclass( Page.Base, "Page.Schedule", {
 	get_identity_user_warning: function(provider) {
 		// Jobs with an identity cannot run as the daemon's user.  Only the server knows
 		// which user a Plugin's UID resolves to, so the editor warns about an empty one.
+		// Isolated jobs run as a temporary user instead.
 		var plugin = this.event.plugin ? find_object( app.plugins, { id: this.event.plugin } ) : null;
-		if ((provider == 'none') || !plugin || plugin.uid) return '';
+		var isolated = $('#fe_ee_isolated').length ? $('#fe_ee_isolated').is(':checked') : !!this.event.isolated;
+		if ((provider == 'none') || !plugin || plugin.uid || isolated) return '';
 		return '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Warning</span> ' + 
-			"Jobs with a workload identity cannot run as the user that Cronice runs as. Set 'Run as User (UID)' of Plugin '" + encode_entities(plugin.title) + "' to a dedicated system account, or choose another Plugin.";
+			"Jobs with a workload identity cannot run as the user that Cronice runs as. Turn on Isolated (Temporary User), set 'Run as User (UID)' of Plugin '" + encode_entities(plugin.title) + "' to a dedicated system account, or choose another Plugin.";
 	},
 	
 	update_identity_user_warning: function() {
@@ -2031,6 +2036,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 
 		// method (interruptable, non-interruptable)
 		event.detached = $('#fe_ee_detached').is(':checked') ? 1 : 0;
+		
+		// isolation (only administrators change it on an event with an identity)
+		if (!this.is_identity_locked()) event.isolated = $('#fe_ee_isolated').is(':checked') ? 1 : 0;
 		
 		// event queue
 		event.queue = $('#fe_ee_queue').is(':checked') ? 1 : 0;

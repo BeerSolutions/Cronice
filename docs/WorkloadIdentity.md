@@ -92,7 +92,7 @@ Tokens signed with the old keys stop working at the provider as soon as it has t
 
 ## Event Configuration
 
-An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.  The jobs of an event with an identity must run as a user of their own, set in its Plugin (see [Job User](#job-user)).
+An event gets an identity through its `identity` property, in the Event Editor (the **Identity** section) or through the API.  An event without the property, or with `identity` set to `false`, gets no token.  The jobs of an event with an identity must run as a user of their own: a temporary user of each job, with [Job Isolation](Isolation.md), or a user set in its Plugin (see [Job User](#job-user)).
 
 ```js
 "identity": {
@@ -138,6 +138,8 @@ A chain reaction starts whichever event has the target ID when the source job en
 Data still reaches such a job from users who are not administrators: `post_data` and the other per-run overrides of [run_event](APIReference.md#run_event) (unless the user has `job_read_only`), and the `chain_data` of a source job in a chain reaction.  This is input to the script, not code, but a script that runs with cloud access should validate it like any untrusted input.
 
 ### Job User
+
+The simplest way to give every job with an identity a user of its own is to make its event [isolated](Isolation.md): each job then runs as a temporary user that exists only while it runs, no account is created on the server, and no Plugin per application is needed.  The rules in this section apply to events that are not isolated, and isolated events do not count for them.
 
 The jobs of an event with an identity cannot run as the user that Cronicle runs as.  That user can read the token files of all jobs and the signing keys in storage, so a job running as that user could act with the identity of any event.  A job runs as the user in the **Run as User (UID)** setting of its Plugin (`uid`, a user name or number).  A Plugin without one, such as the default Shell Script Plugin, runs its jobs as Cronicle's user.  For the same reason, a user that runs jobs with an identity runs no other jobs: a job of an event without an identity, which users who are not administrators can create and edit, could otherwise read the tokens of the jobs with one.
 

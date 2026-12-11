@@ -92,11 +92,11 @@ Example request:
 An event takes the properties of the [Event Data Format](APIReference.md#event-data-format) that describe it, and nothing else:
 
 - Required: `id`, `title`, `enabled`, `category`, `target` and `plugin`.
-- Optional: `params`, `timing`, `timezone`, `algo`, `multiplex`, `stagger`, `max_children`, `timeout`, `catch_up`, `detached`, `queue`, `queue_max`, `chain`, `chain_error`, `chain_params`, `notify_success`, `notify_fail`, `web_hook`, `cpu_limit`, `cpu_sustain`, `memory_limit`, `memory_sustain`, `log_max_size`, `retries`, `retry_delay`, `notes`, `identity` (see [Workload Identity](WorkloadIdentity.md)) and `release` (see [Release Sources](Releases.md)).
+- Optional: `params`, `timing`, `timezone`, `algo`, `multiplex`, `stagger`, `max_children`, `timeout`, `catch_up`, `detached`, `queue`, `queue_max`, `chain`, `chain_error`, `chain_params`, `notify_success`, `notify_fail`, `web_hook`, `cpu_limit`, `cpu_sustain`, `memory_limit`, `memory_sustain`, `log_max_size`, `retries`, `retry_delay`, `notes`, `identity` (see [Workload Identity](WorkloadIdentity.md)), `release` (see [Release Sources](Releases.md)) and `isolated` (see [Job Isolation](Isolation.md)).
 
 A category takes `id`, `title` and `enabled` (required), and `description`, `max_children`, `notify_success`, `notify_fail`, `web_hook`, `cpu_limit`, `cpu_sustain`, `memory_limit`, `memory_sustain`, `log_max_size` and `color`.
 
-IDs are lowercase letters, digits and underscores, as the other API calls save them.  Switches (`enabled`, `multiplex`, `catch_up`, `detached`, `queue`) may be `true` or `false`, and are saved as `1` or `0`.  Properties that are left out get the defaults of [create_event](APIReference.md#create_event): `max_children` and `timeout` 0, no parameters, and the time zone of the server.  Cronice sets the rest itself: `created`, `modified`, who created the object, `managed_by`, and `chain_admin`.
+IDs are lowercase letters, digits and underscores, as the other API calls save them.  Switches (`enabled`, `multiplex`, `catch_up`, `detached`, `queue`, `isolated`) may be `true` or `false`, and are saved as `1` or `0`.  Properties that are left out get the defaults of [create_event](APIReference.md#create_event): `max_children` and `timeout` 0, no parameters, and the time zone of the server.  Cronice sets the rest itself: `created`, `modified`, who created the object, `managed_by`, and `chain_admin`.
 
 ### Validation
 
