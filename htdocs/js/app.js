@@ -196,6 +196,13 @@ app.extend({
 			self.clock_visible = false;
 			self.checkScrollTime();
 			
+			if (resp.location) {
+				// single sign-on: end the session at the identity provider too, which sends the browser back
+				Debug.trace("User session was deleted, redirecting to the identity provider to log out");
+				window.location = resp.location;
+				return;
+			}
+			
 			if (app.config.external_users) {
 				// external user api
 				Debug.trace("User session cookie was deleted, querying external user API");
