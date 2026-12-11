@@ -18,6 +18,7 @@ Everything in Cronicle v1 works as before. On top of it, this fork adds:
 - **Single sign-on.** Sign in to the web UI with any OpenID Connect provider that supports discovery and puts a verified e-mail address in its ID tokens (Google Workspace, Okta, Keycloak, Authentik and others; Microsoft Entra ID does not), limited to organization domains, listed accounts or roles from an ID token claim. See [Single Sign-On (OIDC)](docs/Configuration.md#single-sign-on-oidc) ([#10](https://github.com/BeerSolutions/Cronice/pull/10), [#13](https://github.com/BeerSolutions/Cronice/pull/13)).
 - **Workload identity federation.** Jobs can get short-lived OpenID Connect tokens to access Google Cloud, AWS or Azure without static credentials, with Cronice as the token issuer. See [Workload Identity](docs/WorkloadIdentity.md) ([#8](https://github.com/BeerSolutions/Cronice/pull/8)).
 - **Configuration as code.** Events and categories can live in a repository: a CI job sends the complete list to the `apply_config` API, which creates, changes and deletes only the objects of that source, with a dry run that returns the plan for a pull request comment. Such events are read-only in the web UI. See [Configuration as Code](docs/ApplyConfig.md).
+- **Job isolation.** An event can run each job as a temporary user that systemd allocates for the run and releases afterwards (`DynamicUser=`), so jobs cannot read each other's tokens, logs, working directories or releases, without creating accounts on the server. See [Job Isolation](docs/Isolation.md).
 - **Release sources.** An event can take its code from the releases of a GitHub repository: Cronice downloads new release assets by polling, or early after a signed GitHub webhook, verifies an optional `.sha256` and gives each job the directory of the current version. See [Release Sources](docs/Releases.md) ([#12](https://github.com/BeerSolutions/Cronice/pull/12)).
 - **Maximum jobs per server group.** A server group can limit how many jobs each of its servers runs at once ([#6](https://github.com/BeerSolutions/Cronice/pull/6)).
 - **Aborting a job stops everything it started.** The job's Plugin runs in a process group of its own. An abort sends TERM to the Plugin, which the Shell Script Plugin passes on to its whole group (the processes of another Plugin get it once that Plugin has exited), and KILL to the whole group after [`child_kill_timeout`](docs/Configuration.md#child_kill_timeout). The job stays active until all of its processes have exited, so background processes launched by a Shell Script are no longer left running, even if they ignore TERM. Only a process that leaves the group by itself (for example with `setsid`) escapes ([#5](https://github.com/BeerSolutions/Cronice/pull/5)).
@@ -83,6 +84,7 @@ The Cronicle v1 documentation applies to Cronice and lives in [`docs/`](docs/):
 - [Inner Workings](docs/InnerWorkings.md)
 - [API Reference](docs/APIReference.md)
 - [Workload Identity](docs/WorkloadIdentity.md)
+- [Job Isolation](docs/Isolation.md)
 - [Release Sources](docs/Releases.md)
 - [Configuration as Code](docs/ApplyConfig.md)
 - [Security](docs/Security.md)

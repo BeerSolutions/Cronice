@@ -98,6 +98,7 @@
 				"timeout": { "$ref": "#/$defs/count" },
 				"catch_up": { "$ref": "#/$defs/switch" },
 				"detached": { "$ref": "#/$defs/switch" },
+				"isolated": { "$ref": "#/$defs/switch", "description": "Run each job as a temporary user that exists only while it runs (see docs/Isolation.md)." },
 				"queue": { "$ref": "#/$defs/switch" },
 				"queue_max": { "$ref": "#/$defs/count" },
 				"chain": { "type": "string", "pattern": "^[A-Za-z0-9_]*$", "description": "Event to run after a successful job." },

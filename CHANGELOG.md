@@ -1,5 +1,9 @@
 # Cronicle Changelog
 
+## Unreleased
+
+- Job isolation: the new `isolated` switch of an event runs each job as a temporary user that systemd allocates for the run (`DynamicUser=`), with its own working directory, and with its token files, log and release readable only by that user. The job does not see the configuration, storage, logs or queue of Cronice, the environment of the daemon, nor the processes of other users, it writes nowhere but its own directories and has shared memory and IPC of its own, its output cannot chain to other events, pass them parameters or redirect web hooks and e-mails, and the memory and CPU limits hold for it through systemd. An isolated event with a workload identity needs no Plugin with a user of its own. Needs Linux with systemd 254 or newer, nss-systemd, Cronice running as root and its configuration file in a directory of its own, which Cronice checks at startup. See [Job Isolation](docs/Isolation.md).
+
 ## Version v1.3.0
 
 - The release callback can have an unguessable path, as the webhook path of a Flux Receiver: with `releases.callback_token` set, it is `/release-callback/<hex SHA-256 of the token>`, and every other path, `/release-callback` included, gets the same answer as an unknown path (`404`, or `400` for a JSON body that does not parse) before the callback sees the request. The HMAC signature stays required, and without the token the callback stays at `/release-callback`. See [Callback Path Token](docs/Releases.md#callback-path-token).
