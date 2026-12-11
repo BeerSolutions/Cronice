@@ -87,6 +87,7 @@ Class.subclass( Page.Base, "Page.Login", {
 		
 		if (args.oidc_error) app.doError( this.oidcErrors.hasOwnProperty(args.oidc_error) ? this.oidcErrors[args.oidc_error] : this.oidcErrors.failed );
 		else if (args.oidc) this.doOIDCSession();
+		else if (args.oidc_logout) app.showMessage('success', "You were logged out successfully.");
 		
 		setTimeout( function() {
 			$( app.getPref('username') ? '#fe_login_password' : '#fe_login_username' ).focus();

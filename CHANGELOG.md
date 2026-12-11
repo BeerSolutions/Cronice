@@ -1,5 +1,9 @@
 # Cronicle Changelog
 
+## Unreleased
+
+- Logout of a single sign-on session also ends the session at the identity provider (OpenID Connect RP-Initiated Logout), when its discovery document has an `end_session_endpoint`: the web UI goes on to that endpoint with the ID token of the sign-in as `id_token_hint`, and the provider sends it back to `<base_app_url>/api/app/oidc_logout_callback`, which must be registered with the provider as a post-logout redirect URI.  The next sign-in shows the provider's login page again.  Password sessions, providers without `end_session_endpoint` and sessions from earlier versions log out locally, as before.  See [Logout](docs/Configuration.md#logout).
+
 ## Version v1.4.0
 
 - Job isolation: the new `isolated` switch of an event runs each job as a temporary user that systemd allocates for the run (`DynamicUser=`), with its own working directory, and with its token files, log and release readable only by that user. The job does not see the configuration, storage, logs or queue of Cronice, the environment of the daemon, nor the processes of other users, it writes nowhere but its own directories and has shared memory and IPC of its own, its output cannot chain to other events, pass them parameters or redirect web hooks and e-mails, and the memory and CPU limits hold for it through systemd. An isolated event with a workload identity needs no Plugin with a user of its own. Needs Linux with systemd 254 or newer, nss-systemd, Cronice running as root and its configuration file in a directory of its own, which Cronice checks at startup. See [Job Isolation](docs/Isolation.md).
