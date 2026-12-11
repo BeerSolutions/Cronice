@@ -1,6 +1,6 @@
 # Cronicle Changelog
 
-## Unreleased
+## Version v1.5.0
 
 - Logout of a single sign-on session also ends the session at the identity provider (OpenID Connect RP-Initiated Logout), when its discovery document has an `end_session_endpoint`: the web UI goes on to that endpoint with the ID token of the sign-in as `id_token_hint`, and the provider sends it back to `<base_app_url>/api/app/oidc_logout_callback`, which must be registered with the provider as a post-logout redirect URI.  The next sign-in shows the provider's login page again.  Password sessions, providers without `end_session_endpoint` and sessions from earlier versions log out locally, as before.  See [Logout](docs/Configuration.md#logout).
 
