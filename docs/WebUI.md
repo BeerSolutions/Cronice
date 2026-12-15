@@ -130,11 +130,11 @@ Here are the actions you can run on each event from the Schedule tab:
 | Action | Description |
 |--------|-------------|
 | **Run** | Immediately runs the event (starts an on-demand job), regardless of the event's timing settings. |
-| **Edit** | This jumps over to the [Edit Event Tab](WebUI.md#edit-event-tab) to edit the event.  For an event that a configuration source manages, this is **View**, and the tab is read-only. |
+| **Edit** | This jumps over to the [Edit Event Tab](WebUI.md#edit-event-tab) to edit the event.  For an event that has a [manager](APIReference.md#managed-events-and-categories), this is **View**, and the tab is read-only. |
 | **Stats** | This jumps over to the [Event Stats Tab](WebUI.md#event-stats-tab) to see statistics about the event and past jobs. |
 | **History** | This jumps over to the [Event History Tab](WebUI.md#event-history-tab) to see the event's history of completed jobs. |
 
-Events that a configuration source manages through [apply_config](ApplyConfig.md) show the name of the source next to their title.  They can be run, switched on and off with the checkbox, and their jobs aborted, but they are changed and deleted only in the source (see [Managed Events and Categories](ApplyConfig.md#managed-events-and-categories)).  The same holds for categories in the Categories tab.
+Events that have a [manager](APIReference.md#managed-events-and-categories) (a configuration source of [apply_config](ApplyConfig.md), or a tool such as Terraform with an API Key that manages its name) show the name of the manager next to their title.  They can be run, switched on and off with the checkbox, and their jobs aborted, but they are changed and deleted only by the manager, also by administrators.  Categories with a manager in the Categories tab are read-only as well.
 
 ### Edit Event Tab
 
@@ -624,6 +624,7 @@ The API Key form contains the following elements:
 - The **Status** which is either `Active` or `Disabled`.  Disable an API Key if you have a misbehaving app or an exposed key, and all API calls will be rejected.  Only active keys are allowed to make any calls.
 - The **App Title** which is the name of your app that will be using the key.  This is displayed in various places including the activity log.
 - An **App Description** which is an optional verbose description of your app, just so other users can understand what the purpose of each API key is.
+- **Manages**, optionally the name of the events and categories that the key manages, such as `terraform`.  Objects marked with this name in `managed_by` are read-only for everyone else and are changed and deleted only with this key.  A name that another key manages moves to this key when you save, and a key keeps its name (it cannot be cleared or the key deleted) while objects carry it.  See [Managed Events and Categories](APIReference.md#managed-events-and-categories).
 - A set of **Privileges**, which grant the API Key access to specific features of Cronicle.  This is the same system used to grant user level permissions.
 
 For more details on how to use the API Key system in your apps, see the [API Keys](APIReference.md#api-keys) section below.

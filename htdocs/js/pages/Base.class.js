@@ -85,14 +85,14 @@ Class.subclass( Page, "Page.Base", {
 	},
 	
 	getManagedBadge: function(item) {
-		// marker of an event or category that apply_config manages, with the name of its source
+		// marker of an event or category that a manager (apply_config or an API Key) manages, with its name
 		if (!item.managed_by) return '';
 		return ' <span class="color_label gray" style="margin-left:5px;" title="Managed by ' + escape_text_field_value(item.managed_by) +
-			' (apply_config): read-only here"><i class="fa-solid fa-code-branch">&nbsp;</i>' + encode_text(item.managed_by) + '</span>';
+			': read-only here"><i class="fa-solid fa-code-branch">&nbsp;</i>' + encode_text(item.managed_by) + '</span>';
 	},
 	
 	setFieldsReadOnly: function(fields) {
-		// Show the settings of an object that apply_config manages without a way to change
+		// Show the settings of an object that a manager manages without a way to change
 		// them.  Text stays readable and selectable, and sections can still be expanded.
 		fields.find('input[type="text"], input:not([type]), textarea').prop('readonly', true);
 		fields.find('input[type="checkbox"], input[type="radio"], select, button').prop('disabled', true);

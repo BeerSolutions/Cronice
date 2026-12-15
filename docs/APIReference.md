@@ -7,6 +7,7 @@
 	* [JSON REST API](#json-rest-api)
 		+ [Redirects](#redirects)
 	* [API Keys](#api-keys)
+		+ [Managed Events and Categories](#managed-events-and-categories)
 	* [Standard Response Format](#standard-response-format)
 	* [API Calls](#api-calls)
 		+ [status](#status)
@@ -81,6 +82,29 @@ Content-Type: application/json
 
 {"offset": 0, "limit": 50, "api_key": "0095f5b664b93304d5f8b1a61df605fb"}
 ```
+
+### Managed Events and Categories
+
+An event or category can belong to a **manager**: a tool outside the web UI that keeps it, such as Terraform or a CI job.  The object then carries the manager's name in `managed_by`, shows it next to its title in the web UI, and opens read-only there, with a **View** link instead of **Edit**.  An object without `managed_by` works as it always did.
+
+The manager is one of:
+
+- **An API Key that manages the name.**  An administrator sets the name in the key's **Manages** field (the `manages` property of [create_api_key](#api-keys) and `update_api_key`, such as `terraform`).  Names are 1 to 100 letters, digits and `_ - . /`, starting with a letter or digit.  No two keys manage the same name: giving a key a name that another key manages moves the name to it in the same call.  Only an API Key counts as a manager, never a web UI session, whatever the user's account holds.
+- **An [apply_config](ApplyConfig.md) source** of that name, as long as no API Key manages it.  A source that an API Key manages can only be applied (and planned) with that key.
+
+What the manager may do, and what everyone else may do:
+
+| Action | The manager's API Key | Everyone else: web UI sessions (administrators too), other API Keys, jobs |
+|--------|-----------------------|---------------------------------------------------------------------------|
+| Change the object ([update_event](#update_event), `update_category`) | Yes, with its usual privileges | Refused, and the message names the manager and the properties.  Values that equal the current ones pass, so an object read with [get_event](#get_event) can be sent back. |
+| Delete the object ([delete_event](#delete_event), `delete_category`) | Yes, with its usual privileges | Refused |
+| Switch it on and off (`enabled`), run it, abort its jobs, flush its queue | Yes | Yes, with the usual privileges.  The manager sets `enabled` back on its next change. |
+| Set `managed_by` to its own name: create a managed object, or take over one without a manager | Yes | Refused |
+| Remove `managed_by` (send `""`), which hands the object back to the web UI | Yes | Refused |
+
+The key sets and removes the marker with `managed_by` in [create_event](#create_event), [update_event](#update_event), `create_category` and `update_category`.  A key cannot take over an object of another manager, nor give its objects to one.  Jobs cannot change a managed event through `update_event` in their [JSON output](Plugins.md#updating-the-event).
+
+Only an administrator changes what an API Key manages.  A name that events or categories carry stays with an API Key, as without one these objects would belong to the `apply_config` source of that name: clearing **Manages** and deleting the key are refused while any object has the name (the key removes `managed_by` from them, or deletes them, first).  To replace the manager's key (to rotate it, or when it is gone), an administrator gives the name to another key, a new one or an existing one: the name moves there in that one call, the old key manages nothing from then on and can be deleted, and the new key manages the objects and can remove `managed_by` from each.  A disabled manager key keeps its name, so its objects stay read-only for everyone.  There is deliberately no second way, such as an administrator's override in the web UI: the object stays read-only for everyone but one key, and each hand-over is an API Key change in the activity log.
 
 ## Standard Response Format
 
@@ -262,7 +286,7 @@ If there are any active jobs currently running for the event, they will also be 
 /api/app/create_event/v1
 ```
 
-This creates a new event and adds it to the schedule.  API Keys require the `create_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The required parameters are as follows:
+This creates a new event and adds it to the schedule.  The API Key of a [manager](#managed-events-and-categories) may pass its name as `managed_by`, to create the event managed.  API Keys require the `create_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The required parameters are as follows:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -332,7 +356,7 @@ In addition to the [Standard Response Format](APIReference.md#standard-response-
 /api/app/update_event/v1
 ```
 
-This updates an existing event given its ID, replacing any properties you specify.  An event that a [configuration source](ApplyConfig.md#managed-events-and-categories) manages (with `managed_by`) can only be enabled or disabled here.  API Keys require the `edit_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
+This updates an existing event given its ID, replacing any properties you specify.  An event that has a [manager](#managed-events-and-categories) (`managed_by`) can only be enabled or disabled here, unless the request comes from the manager's API Key, which may also set or remove `managed_by`.  API Keys require the `edit_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -409,7 +433,7 @@ See the [Standard Response Format](APIReference.md#standard-response-format) for
 /api/app/delete_event/v1
 ```
 
-This deletes an existing event given its ID.  Note that the event must not have any active jobs still running (or else an error will be returned).  Only administrators can delete an event with a [workload identity](WorkloadIdentity.md#who-can-change-it), and an event that a [configuration source](ApplyConfig.md#managed-events-and-categories) manages is deleted by removing it from the source.  API Keys require the `delete_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
+This deletes an existing event given its ID.  Note that the event must not have any active jobs still running (or else an error will be returned).  Only administrators can delete an event with a [workload identity](WorkloadIdentity.md#who-can-change-it), and an event that has a [manager](#managed-events-and-categories) is deleted only by it.  API Keys require the `delete_events` privilege to use this API.  Only HTTP POST (JSON data) is acceptable.  The parameters are as follows:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -992,7 +1016,7 @@ Here are descriptions of all the properties in the event object, which is common
 | `max_children` | Number | The total amount of concurrent jobs allowed to run. See [Event Concurrency](WebUI.md#event-concurrency). |
 | `memory_limit` | Number | Limit the memory usage to the specified amount, in bytes. See [Event Resource Limits](WebUI.md#event-resource-limits). |
 | `memory_sustain` | Number | Only abort if the memory limit is exceeded for this many seconds. See [Event Resource Limits](WebUI.md#event-resource-limits). |
-| `managed_by` | String | The configuration source that manages the event, set only by [apply_config](ApplyConfig.md).  Such an event can only be changed there. |
+| `managed_by` | String | The name of the [manager](#managed-events-and-categories) of the event: an [apply_config](ApplyConfig.md) source, or the name that an API Key manages.  Only the manager changes and deletes such an event, and sets or removes this property. |
 | `modified` | Number | The date/time of the event's last modification, in Epoch seconds. |
 | `multiplex` | Boolean | Specifies whether the event has [Multiplexing](WebUI.md#multiplexing) mode is enabled or not. |
 | `notes` | String | Text notes saved with the event, included in e-mail notifications. See [Event Notes](WebUI.md#event-notes). |
