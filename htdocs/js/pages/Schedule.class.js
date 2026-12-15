@@ -327,7 +327,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			catch_up: event.catch_up || false
 		};
 		
-		// only apply_config changes the other settings of a managed event
+		// only its manager changes the other settings of a managed event
 		if (event.managed_by) stub = { id: event.id, enabled: event.enabled };
 		
 		app.api.post( 'app/update_event', stub, function(resp) {
@@ -576,7 +576,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		// make local copy so edits don't affect main app list until save
 		this.event = deep_copy_object( event );
 		
-		// an event that apply_config manages is shown read-only
+		// an event that a manager (apply_config or an API Key) manages is shown read-only
 		var managed = !!event.managed_by;
 		
 		var html = '';
@@ -608,7 +608,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		if (managed) {
 			html += get_form_table_row( 'Managed By', '<div style="font-size:14px;"><i class="fa-solid fa-code-branch">&nbsp;</i>' + encode_text(event.managed_by) + '</div>' );
-			html += get_form_table_caption( "This event is managed by a configuration source through the apply_config API, so it can only be changed there.  Here you can run it, abort its jobs, and enable or disable it in the schedule." );
+			html += get_form_table_caption( "This event is managed by <b>" + encode_text(event.managed_by) + "</b> outside the web interface (a configuration source of the apply_config API, or the API Key that manages this name), so it can only be changed and deleted there.  Here you can run it, abort its jobs, and enable or disable it in the schedule." );
 			html += get_form_table_spacer();
 		}
 		

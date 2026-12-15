@@ -292,6 +292,11 @@ Class.add( Page.Admin, {
 		html += get_form_table_caption( "Optionally enter a more detailed description of the application." );
 		html += get_form_table_spacer();
 		
+		// manager name
+		html += get_form_table_row( 'Manages', '<input type="text" id="fe_ak_manages" size="30" value="'+escape_text_field_value(api_key.manages || '')+'" spellcheck="false"/>' );
+		html += get_form_table_caption( "Optionally enter the name of the events and categories that this key manages, such as <b>terraform</b>.  Objects marked with this name are read-only for everyone else, and can be changed and deleted only with this key.  A name that another key manages moves to this key.  Leave blank if the key manages nothing." );
+		html += get_form_table_spacer();
+		
 		// privilege list
 		var priv_html = '';
 		for (var idx = 0, len = config.privilege_list.length; idx < len; idx++) {
@@ -319,6 +324,7 @@ Class.add( Page.Admin, {
 		api_key.active = parseInt( $('#fe_ak_status').val() );
 		api_key.title = $('#fe_ak_title').val();
 		api_key.description = $('#fe_ak_desc').val();
+		api_key.manages = $('#fe_ak_manages').val().trim();
 		
 		if (!api_key.key.length) {
 			return app.badField('#fe_ak_key', "Please enter an API Key string, or generate a random one.");

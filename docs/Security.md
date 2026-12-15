@@ -71,7 +71,11 @@ Jobs that run as the same user can read each other's files, including workload i
 
 ## Configuration source key
 
-An API Key with the `apply_config` privilege sets the events of its configuration source as an administrator would, including their [workload identity](WorkloadIdentity.md), chain reactions into events with an identity, and release sources.  Give the privilege only to the key of the CI job that applies the configuration after a merge, keep the key where no pull request job can get it (such as a GitHub environment limited to the default branch), and protect that branch, as whoever can merge there decides what those events run.  Pull request checks plan with a dry run, which takes a key without privileges.  Such a key cannot have category or server group limits.  Only `apply_config` sets which source manages an object (`managed_by`); other callers cannot, as removing an object from its source deletes it.  See [Configuration as Code](ApplyConfig.md#threat-model).
+An API Key with the `apply_config` privilege sets the events of its configuration source as an administrator would, including their [workload identity](WorkloadIdentity.md), chain reactions into events with an identity, and release sources.  Give the privilege only to the key of the CI job that applies the configuration after a merge, keep the key where no pull request job can get it (such as a GitHub environment limited to the default branch), and protect that branch, as whoever can merge there decides what those events run.  Pull request checks plan with a dry run, which takes a key without privileges.  Such a key cannot have category or server group limits.  Only `apply_config` and the API Key that manages a name set which manager an object has (`managed_by`); other callers cannot, as removing an object from its source deletes it.  See [Configuration as Code](ApplyConfig.md#threat-model).
+
+## Manager key
+
+An API Key with **Manages** set (see [Managed Events and Categories](APIReference.md#managed-events-and-categories)) is the only account that changes or deletes the objects with its name, and that marks other objects with it, within its privileges.  Keep it with the tool that manages those objects, as the configuration source key above.  An administrator's session cannot change such objects either, but can give the name to another key, which is how a lost manager key is replaced.
 
 ## Release callback
 

@@ -207,7 +207,7 @@ Class.add( Page.Admin, {
 			]
 		);
 		
-		// a category that apply_config manages is shown read-only
+		// a category that a manager (apply_config or an API Key) manages is shown read-only
 		var managed = !!this.category.managed_by;
 		
 		html += '<div style="padding:20px;"><div class="subtitle">' + (managed ? 'Viewing' : 'Editing') + ' Category &ldquo;' + (this.category.title) + '&rdquo;</div></div>';
@@ -219,7 +219,7 @@ Class.add( Page.Admin, {
 		
 		if (managed) {
 			html += get_form_table_row( 'Managed By', '<div style="font-size:14px;"><i class="fa-solid fa-code-branch">&nbsp;</i>' + encode_text(this.category.managed_by) + '</div>' );
-			html += get_form_table_caption( "This category is managed by a configuration source through the apply_config API, so it can only be changed there." );
+			html += get_form_table_caption( "This category is managed by <b>" + encode_text(this.category.managed_by) + "</b> outside the web interface (a configuration source of the apply_config API, or the API Key that manages this name), so it can only be changed and deleted there." );
 			html += get_form_table_spacer();
 		}
 		

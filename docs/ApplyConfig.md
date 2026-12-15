@@ -155,15 +155,16 @@ Changes are saved in this order: new and changed categories, new and changed eve
 
 ## Managed Events and Categories
 
-Events and categories that belong to a source show its name next to their title in the web UI, and open read-only, with a **View** link instead of **Edit**.  They can only be changed by changing the source:
+Events and categories that belong to a source show its name next to their title in the web UI, and open read-only, with a **View** link instead of **Edit**.  They can only be changed by changing the source.  This is the same mechanism as for objects that an API Key manages (see [Managed Events and Categories](APIReference.md#managed-events-and-categories)): the source is the manager of the objects with its name in `managed_by`, as long as no API Key manages that name.
 
 - The other API calls refuse to change them ([update_event](APIReference.md#update_event), `update_category`) or delete them ([delete_event](APIReference.md#delete_event), `delete_category`), and the message names the source.  Updates that send the current values pass, as the web UI sends some of them with every change.
 - What stays available: running an event, aborting its jobs, flushing its queue, and switching an event or category on and off (`enabled`).  The switch is meant for emergencies, such as stopping a job that misbehaves until a fix is merged: the next apply restores the value of the configuration, and its plan shows the difference (`enabled`) beforehand.
 - Jobs cannot change a managed event through `update_event` in their [JSON output](Plugins.md#updating-the-event): such updates are ignored and logged.
-- Nobody but `apply_config` can set `managed_by`: [create_event](APIReference.md#create_event), [update_event](APIReference.md#update_event) and `create_category` ignore it.  An object that leaves its source is deleted, so this keeps an account that may only edit events from getting one deleted.
+- Nobody but `apply_config` can set or remove the name of a source in `managed_by`: [create_event](APIReference.md#create_event), [update_event](APIReference.md#update_event), `create_category` and `update_category` refuse it, unless they come from an API Key that manages that name.  An object that leaves its source is deleted, so this keeps an account that may only edit events from getting one deleted.
+- An administrator who gives the name of a source to an API Key (its **Manages** field) hands the objects of the source to that key: from then on only that key applies the source or changes its objects, and other callers of `apply_config` get `managed by an API Key`.  The name then stays with API Keys while objects carry it: it moves only to another key, and a key gives it up only once no object has it (see [Managed Events and Categories](APIReference.md#managed-events-and-categories)).
 - **Copy Event** in the web UI makes a copy without a source, which can be edited as usual.
 
-To hand an event back to the web UI, there is no way to release it from its source: create it again with another ID, then remove it from the configuration.
+To hand an event back to the web UI, there is no way to release it from its source: create it again with another ID, then remove it from the configuration.  (An API Key that manages the name of the source can remove `managed_by` from it, see above.)
 
 ### Moving Existing Events
 
