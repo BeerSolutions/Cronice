@@ -1,6 +1,6 @@
 # Cronicle Changelog
 
-## Unreleased
+## Version v1.6.1
 
 Security fixes for the Cronicle v1 reports of December 2026 that also apply to Cronice. Upgrade all servers of a cluster together, and read the changes in behavior below.
 
