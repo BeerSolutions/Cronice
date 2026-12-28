@@ -55,11 +55,23 @@ There is no UI or API operation to re-enable chaining on a flagged event. If cha
 
 ## Chain reaction targets
 
-A chain reaction runs its target event, so users and API Keys that are not administrators can only set an event as a new `chain` or `chain_error` target, of an event or of its saved `update_event`, if they could run it themselves: they need the `run_events` privilege, the target must exist, and they must have access to its category and server group.  Only administrators can set an event with a [workload identity](WorkloadIdentity.md) as a target.  Targets that are already set may stay, as the event editor sends them with every save.
+A chain reaction runs its target event, so users and API Keys that are not administrators can only set an event as a new `chain` or `chain_error` target of an event if they could run it themselves: they need the `run_events` privilege, the target must exist, and they must have access to its category and server group.  Only administrators can set an event with a [workload identity](WorkloadIdentity.md) as a target.  Targets that are already set may stay, as the event editor sends them with every save.
 
 The server records the `chain` and `chain_error` targets that an administrator set on an event, each on its own, in the server-owned `chain_admin` field, which clients cannot set.  Only a target that the administrator changes is recorded: the event editor sends the targets with every save, so saving the event for another reason does not approve a target that someone else set.  To approve such a target, an administrator clears the chain reaction, saves the event, then sets the target again.  A target that the administrator clears is no longer approved.  Targets set by anyone else, or by a job through `update_event`, are not recorded, and leave the approval of the other key as it is.  When a chain reaction starts and its target has a workload identity, it runs only if the source event names the target in its saved `chain` or `chain_error`, and an administrator set that target for that key.  Otherwise the chain is blocked and logged, and the failure recipients of the source job get an e-mail.  This covers a target that got its identity after someone else set the chain, and a target named only in the [JSON output](Plugins.md#chain-reaction-control) of a job.  Targets without an identity start as before.
 
 Chains are unavailable to restricted accounts (see above), and the other accounts have access to every category and server group, so a target that moves to another category later still starts.  A job can still name any event without an identity as a target in its JSON output, and `update_job` can still change the targets of a running job.
+
+## What only administrators see
+
+A Plugin can hold secrets, in its `env`, its command or a hidden parameter. Only administrators get these values from the API and the web UI:
+
+| Value | Other users and API Keys |
+|-------|--------------------------|
+| `command`, `cwd`, `uid`, `gid` and `env` of a Plugin, and the copy of them in a job | Left out |
+| The default of a hidden Plugin parameter | Left out |
+| The value of a hidden Plugin parameter in the `params` of an event or job, and any parameter that the Plugin does not have | Left out |
+
+An event that such a user saves keeps the hidden parameters it has. Web hooks leave out the same values, whoever started the job. The job itself still gets all of them, so its output and log can show them to everyone who may see the job.
 
 ## Workload identity tokens
 

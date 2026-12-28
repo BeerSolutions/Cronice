@@ -428,7 +428,7 @@ If the limit is exceeded, Cronicle will log an error for each subsequent send at
 
 ### allow_event_updates_from_jobs
 
-Set this property to `true` to allow job scripts to update their respective event records upon completion.  Do this with caution, as it enables job output to add potentially "anything" to an event (for e.g. add a new web hook).  Example:
+Set this property to `true` to allow job scripts to update their respective event records upon completion.  Do this with caution, as it enables job output to change almost any property of its event (for e.g. add a new web hook).  Without it, an `update_event` in job output is ignored.  Example:
 
 ```js
 "allow_event_updates_from_jobs": true

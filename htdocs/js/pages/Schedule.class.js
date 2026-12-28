@@ -1231,7 +1231,8 @@ Class.subclass( Page.Base, "Page.Schedule", {
 	get_identity_user_warning: function(provider) {
 		// Jobs with an identity cannot run as the daemon's user.  Only the server knows
 		// which user a Plugin's UID resolves to, so the editor warns about an empty one.
-		// Isolated jobs run as a temporary user instead.
+		// Isolated jobs run as a temporary user instead.  Only administrators get the UID.
+		if (!app.isAdmin()) return '';
 		var plugin = this.event.plugin ? find_object( app.plugins, { id: this.event.plugin } ) : null;
 		var isolated = $('#fe_ee_isolated').length ? $('#fe_ee_isolated').is(':checked') : !!this.event.isolated;
 		if ((provider == 'none') || !plugin || plugin.uid || isolated) return '';

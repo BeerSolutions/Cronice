@@ -1,5 +1,18 @@
 # Cronicle Changelog
 
+## Unreleased
+
+Security fixes for the Cronicle v1 reports of December 2026 that also apply to Cronice. Upgrade all servers of a cluster together, and read the changes in behavior below.
+
+- `create_event` and `update_event` save only the properties of the [Event Data Format](docs/APIReference.md#event-data-format), and drop any other. In particular an event can no longer carry an `update_event` or `attachments`, and values that an older version saved no longer reach jobs (GHSA-969g, GHSA-hcw6, GHSA-6h58, GHSA-rxh3, GHSA-8f3q).
+- The e-mails of a job never take attachments from the data of the job (GHSA-969g).
+- An `update_event` changes the event only if the job itself sent it and [allow_event_updates_from_jobs](docs/Configuration.md#allow_event_updates_from_jobs) is on, and only the properties of the Event Data Format. A job of an event with `chain_disabled` cannot change the category or target of the event (GHSA-hcw6, GHSA-6h58, GHSA-rxh3, GHSA-8f3q).
+- `get_history` leaves out the jobs of server groups that the account has no access to, as they did for categories (GHSA-jfxm, GHSA-6m9q).
+- Web hooks no longer contain the `command`, `cwd`, `uid`, `gid` and `env` that a job copies from its Plugin, nor the values of hidden Plugin parameters. A web hook receiver that reads them has to get them another way (GHSA-4vx5).
+- Only administrators see these Plugin properties and the values of hidden Plugin parameters, in the API and in the live updates of the web UI. An event that another user saves keeps its hidden parameters (GHSA-x8hm, GHSA-6w34).
+- User accounts are saved only with the properties of an account, and names of users and API Keys are encoded in every page (GHSA-5253).
+- See [What only administrators see](docs/Security.md#what-only-administrators-see).
+
 ## Version v1.6.0
 
 - Events and categories can be managed by a tool outside the web UI, such as Terraform, through an API Key: an administrator sets the name the key manages (the new **Manages** field, `manages` in `create_api_key` and `update_api_key`; a name that another key manages moves to the new one in the same call), and that key creates objects with `managed_by` set to the name, takes over objects without a manager, or removes the marker again (`managed_by: ""`). Such an object can be changed and deleted only with that key: the web UI shows it read-only, also to administrators, and other API Keys and sessions are refused with a message that names the manager. Switching it on and off, running it and aborting its jobs stay available with the usual privileges. This is the same `managed_by` that `apply_config` sets: a source that no key manages works as before, and a source whose name a key manages can only be applied with that key, so `apply_config` can no longer change or delete objects of a key. `create_event`, `update_event`, `create_category` and `update_category` now refuse a `managed_by` other than the current one from any other caller, where they used to ignore it. An administrator replaces a lost or rotated manager key by giving its name to another key, and a key whose name objects carry can neither give it up nor be deleted, so such objects never fall to an `apply_config` source of that name.  Only an API Key is a manager, never a web UI session; `user/update` no longer saves the `key`, `manages` and `id` properties into an account. See [Managed Events and Categories](docs/APIReference.md#managed-events-and-categories).

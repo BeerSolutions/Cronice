@@ -142,7 +142,7 @@ Access is restricted by `WebServer.default_acl`, which allows loopback and priva
 /api/app/get_schedule/v1
 ```
 
-This fetches scheduled events and returns details about them.  It supports pagination to fetch chunks, with the default being the first 50 events.  Both HTTP GET (query string) or HTTP POST (JSON data) are acceptable.  Parameters:
+This fetches scheduled events and returns details about them.  For users who are not administrators, the values of hidden Plugin parameters are left out (see [What only administrators see](Security.md#what-only-administrators-see)).  It supports pagination to fetch chunks, with the default being the first 50 events.  Both HTTP GET (query string) or HTTP POST (JSON data) are acceptable.  Parameters:
 
 | Parameter Name | Description |
 |----------------|-------------|
@@ -296,7 +296,7 @@ This creates a new event and adds it to the schedule.  The API Key of a [manager
 | `plugin` | **(Required)** The ID of the Plugin which will run jobs for the event. See [Plugins Tab](WebUI.md#plugins-tab). |
 | `target` | **(Required)** Events can target a [Server Group](WebUI.md#server-groups) (Group ID), or an individual server (hostname). |
 
-In addition to the required parameters, almost anything in the [Event Data Object](APIReference.md#event-data-format) can also be included here. The `chain_disabled` field is server-owned: a restricted caller always creates a permanently flagged event. Nonempty `chain`, `chain_error`, or `chain_params` settings are rejected for such callers. Custom IDs must not match an existing event. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts). Callers that are not administrators can only set events they could run as `chain` and `chain_error` targets, never one with a workload identity, and `chain_admin` is server-owned (see [Chain reaction targets](Security.md#chain-reaction-targets)). Values for [reserved Plugin parameters](Plugins.md#reserved-parameter-ids) are rejected.
+In addition to the required parameters, almost anything in the [Event Data Object](APIReference.md#event-data-format) can also be included here. Properties that it does not list are dropped. The `chain_disabled` field is server-owned: a restricted caller always creates a permanently flagged event. Nonempty `chain`, `chain_error`, or `chain_params` settings are rejected for such callers. Custom IDs must not match an existing event. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts). Callers that are not administrators can only set events they could run as `chain` and `chain_error` targets, never one with a workload identity, and `chain_admin` is server-owned (see [Chain reaction targets](Security.md#chain-reaction-targets)). Values for [reserved Plugin parameters](Plugins.md#reserved-parameter-ids) are rejected.
 
 Example request:
 
@@ -364,7 +364,7 @@ This updates an existing event given its ID, replacing any properties you specif
 | `reset_cursor` | (Optional) Reset the event clock to the given Epoch timestamp (see [Event Time Machine](WebUI.md#event-time-machine)). |
 | `abort_jobs` | (Optional) If you are disabling the event by setting `enabled` to 0, you may also abort any running jobs if you want. |
 
-Include properties from the [Event Data Object](APIReference.md#event-data-format) to update (i.e. replace) their values. Anything omitted is preserved, except that a successful edit by a restricted account always sets `chain_disabled: true`. Client values cannot clear this permanent flag, even for administrators. Restricted callers and flagged events cannot receive nonempty `chain`, `chain_error`, or `chain_params` settings. Clearing these settings is allowed. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts). Callers that are not administrators can only set events they could run as new `chain` and `chain_error` targets, never one with a workload identity (see [Chain reaction targets](Security.md#chain-reaction-targets)). On an event with a [Workload Identity](WorkloadIdentity.md#who-can-change-it), only administrators can change `plugin`, `params`, `target`, `release` or `isolated`, or set `web_hook`, `notify_success`, `notify_fail`, `chain` or `chain_error` to a new value.
+Include properties from the [Event Data Object](APIReference.md#event-data-format) to update (i.e. replace) their values. Properties that it does not list are dropped. Anything omitted is preserved, except that a successful edit by a restricted account always sets `chain_disabled: true`. Client values cannot clear this permanent flag, even for administrators. Restricted callers and flagged events cannot receive nonempty `chain`, `chain_error`, or `chain_params` settings. Clearing these settings is allowed. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts). Callers that are not administrators can only set events they could run as new `chain` and `chain_error` targets, never one with a workload identity (see [Chain reaction targets](Security.md#chain-reaction-targets)). On an event with a [Workload Identity](WorkloadIdentity.md#who-can-change-it), only administrators can change `plugin`, `params`, `target`, `release` or `isolated`, or set `web_hook`, `notify_success`, `notify_fail`, `chain` or `chain_error` to a new value.
 
 Example request:
 
@@ -529,7 +529,7 @@ Example response:
 
 In addition to the [Standard Response Format](APIReference.md#standard-response-format), the `rows` array contains information about the completed jobs, each one following the [Event Data Format](#event-data-format).  The `list.length` property contains the full list of all available items, regardless of your `offset` and `limit` parameters.
 
-For users and API Keys with category restrictions, jobs in unauthorized categories are omitted entirely from `rows`. Filtering happens within the requested page, so a page may contain fewer than `limit` rows or be empty. The `offset` and `list.length` still refer to the global history, including hidden jobs. Advance by the requested `limit` when fetching the next page, even if fewer rows are returned.
+For users and API Keys with category or server group restrictions, jobs in unauthorized categories and server groups are omitted entirely from `rows`. Filtering happens within the requested page, so a page may contain fewer than `limit` rows or be empty. The `offset` and `list.length` still refer to the global history, including hidden jobs. Advance by the requested `limit` when fetching the next page, even if fewer rows are returned.
 
 This API requires authentication, so please setup an [API Key](#api-keys) and pass it in using any of the methods available.
 
