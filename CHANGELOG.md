@@ -6,11 +6,11 @@ Security fixes for the Cronicle v1 reports of December 2026 that also apply to C
 
 - `create_event` and `update_event` save only the properties of the [Event Data Format](docs/APIReference.md#event-data-format), and drop any other. In particular an event can no longer carry an `update_event` or `attachments`, and values that an older version saved no longer reach jobs (GHSA-969g, GHSA-hcw6, GHSA-6h58, GHSA-rxh3, GHSA-8f3q).
 - The e-mails of a job never take attachments from the data of the job (GHSA-969g).
-- An `update_event` changes the event only if the job itself sent it and [allow_event_updates_from_jobs](docs/Configuration.md#allow_event_updates_from_jobs) is on, and only the properties of the Event Data Format. A job of an event with `chain_disabled` cannot change the category or target of the event (GHSA-hcw6, GHSA-6h58, GHSA-rxh3, GHSA-8f3q).
-- `get_history` leaves out the jobs of server groups that the account has no access to, as they did for categories (GHSA-jfxm, GHSA-6m9q).
+- An `update_event` changes the event only if the job itself sent it and [allow_event_updates_from_jobs](docs/Configuration.md#allow_event_updates_from_jobs) is on (in a cluster, on the primary server too), and only the properties of the Event Data Format. A job with `chain_disabled`, its own or that of its event, cannot change the category or target of the event (GHSA-hcw6, GHSA-6h58, GHSA-rxh3, GHSA-8f3q).
+- `get_history` and `get_event_history` leave out the jobs of categories and server groups that the account has no access to (GHSA-jfxm, GHSA-6m9q).
 - Web hooks no longer contain the `command`, `cwd`, `uid`, `gid` and `env` that a job copies from its Plugin, nor the values of hidden Plugin parameters. A web hook receiver that reads them has to get them another way (GHSA-4vx5).
-- Only administrators see these Plugin properties and the values of hidden Plugin parameters, in the API and in the live updates of the web UI. An event that another user saves keeps its hidden parameters (GHSA-x8hm, GHSA-6w34).
-- User accounts are saved only with the properties of an account, and names of users and API Keys are encoded in every page (GHSA-5253).
+- Only administrators see these Plugin properties and the values of hidden Plugin parameters, in the API and in the live updates of the web UI. An event that another user saves keeps its hidden parameters, and values that such a user sends for them are ignored. A job that cannot start its Plugin no longer names the command in its description, only in the log (GHSA-x8hm, GHSA-6w34).
+- User accounts are saved only with the properties of an account, and names of users and API Keys are shown as text (GHSA-5253).
 - See [What only administrators see](docs/Security.md#what-only-administrators-see).
 
 ## Version v1.6.0

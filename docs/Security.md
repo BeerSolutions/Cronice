@@ -71,7 +71,7 @@ A Plugin can hold secrets, in its `env`, its command or a hidden parameter. Only
 | The default of a hidden Plugin parameter | Left out |
 | The value of a hidden Plugin parameter in the `params` of an event or job, and any parameter that the Plugin does not have | Left out |
 
-An event that such a user saves keeps the hidden parameters it has. Web hooks leave out the same values, whoever started the job. The job itself still gets all of them, so its output and log can show them to everyone who may see the job.
+An event that such a user saves keeps the hidden parameters it has, and values that the user sends for hidden parameters are ignored without an error. Web hooks leave out the same values, whoever started the job. The job itself still gets all of them, so its output and log can show them to everyone who may see the job.
 
 ## Workload identity tokens
 
