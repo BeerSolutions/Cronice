@@ -366,7 +366,7 @@ You can determine if the request represents a start or the end of a job by looki
 | `log_file_size` | The size of the job's log file in bytes (only applicable for `job_complete` hooks). |
 | `mem` | An object representing the min, max, average and latest memory usage for the job (only applicable for `job_complete` hooks). |
 | `nice_target` | Will be set to the title of the target server group, or exact server hostname, depending on how the event is configured. |
-| `params` | An object containing all the UI selections for the Plugin custom parameters, from the event. |
+| `params` | An object containing the UI selections for the Plugin custom parameters, from the event, without the hidden ones. |
 | `perf` | An object or string containing performance metrics, as reported by your Plugin (only applicable for `job_complete` hooks). |
 | `pid` | The Process ID (PID) of the main job process which ran your Plugin code (only applicable for `job_complete` hooks). |
 | `plugin` | The ID of the Plugin assigned to the event. |
@@ -702,7 +702,7 @@ Here you will need to provide:
 
 - A **Parameter ID** which uniquely identifies the parameter in the JSON data sent to your Plugin.
 - A **Label** for display purposes (used in the UI only).
-- A **Control Type** selection, which can be a text field, a text box, a checkbox, a drop-down menu, or a hidden variable.
+- A **Control Type** selection, which can be a text field, a text box, a checkbox, a drop-down menu, or a hidden variable, whose value only administrators see (see [What only administrators see](Security.md#what-only-administrators-see)).
 
 Depending on the control type selected, you may need to provide different pieces of information to render the control in the UI, such as a comma-separated list of values for a menu, a default text field value and size, etc.
 

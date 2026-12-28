@@ -192,7 +192,7 @@ These JSON updates can be sent as standalone records as shown here, at any time 
 
 These controls are available only when chaining is permitted for the job and its source event. Jobs with `chain_disabled: true` cannot initiate success or failure chains or pass `chain_params` to another event. Attempts are ignored and logged, and plugin output cannot clear the flag. The same rule applies to detached jobs. Other plugin responses, such as progress and completion, continue to work.
 
-If job-driven event updates are enabled, a flagged job's `update_event` changes also permanently flag its source event and clear outgoing chain settings. No plugin-driven update can clear an existing event flag or change the event's ID. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts), including the limitations for existing installations.
+If job-driven event updates are enabled, a flagged job's `update_event` changes also permanently flag its source event and clear outgoing chain settings, and cannot change the `category` and `target` of the event. No plugin-driven update can clear an existing event flag or change the event's ID. See [Chain reactions and restricted accounts](Security.md#chain-reactions-and-restricted-accounts), including the limitations for existing installations.
 
 You can enable or disable [Chain Reaction](WebUI.md#chain-reaction) mode on the fly, by setting the `chain` property in your JSON output.  This allows you to designate another event to launch as soon as the current job completes, or to clear the property (set it to false or a blank string) to disable Chain Reaction mode if it was enabled in the UI.  An event with a [workload identity](WorkloadIdentity.md) does not start this way: it runs as a chain reaction only when an administrator set it as the chain or error chain of the source event (see [Chain reaction targets](Security.md#chain-reaction-targets)).
 
@@ -324,7 +324,7 @@ The server removes scripts, event handlers, and the tags and attributes that are
 
 Your job can optionally trigger an event update when it completes.  This can be used to do things such as disable the event (remove it from the schedule) in response to a catastrophic error, or change the event's timing, change the server or group target, and more.
 
-To update the event for a job, simply include an `update_event` object in your Plugin's JSON output, containing any properties from the [Event Data Format](APIReference.md#event-data-format).  Example:
+To update the event for a job, simply include an `update_event` object in your Plugin's JSON output, containing any properties from the [Event Data Format](APIReference.md#event-data-format).  Other properties are dropped.  Example:
 
 ```json
 {

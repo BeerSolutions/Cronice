@@ -195,7 +195,7 @@ Class.add( Page.Admin, {
 			]
 		);
 		
-		html += '<div style="padding:20px;"><div class="subtitle">Editing API Key &ldquo;' + (this.api_key.title) + '&rdquo;</div></div>';
+		html += '<div style="padding:20px;"><div class="subtitle">Editing API Key &ldquo;' + encode_text(this.api_key.title) + '&rdquo;</div></div>';
 		
 		html += '<div style="padding:0px 20px 50px 20px">';
 		html += '<center>';
@@ -247,7 +247,7 @@ Class.add( Page.Admin, {
 	show_delete_api_key_dialog: function() {
 		// show dialog confirming api key delete action
 		var self = this;
-		app.confirm( '<span style="color:red">Delete API Key</span>', "Are you sure you want to <b>permanently delete</b> the API Key \""+this.api_key.title+"\"?  There is no way to undo this action.", 'Delete', function(result) {
+		app.confirm( '<span style="color:red">Delete API Key</span>', "Are you sure you want to <b>permanently delete</b> the API Key \""+encode_text(this.api_key.title)+"\"?  There is no way to undo this action.", 'Delete', function(result) {
 			if (result) {
 				app.showProgress( 1.0, "Deleting API Key..." );
 				app.api.post( 'app/delete_api_key', self.api_key, self.delete_api_key_finish.bind(self) );

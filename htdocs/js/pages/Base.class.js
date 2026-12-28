@@ -137,9 +137,9 @@ Class.subclass( Page, "Page.Base", {
 		var title = item.api_title || item.title;
 		
 		var html = '<div class="ellip" style="max-width:'+width+'px;">';
-		if (link && key) html += '<a href="#Admin?sub=edit_api_key&id='+item.id+'">';
+		if (link && key) html += '<a href="#Admin?sub=edit_api_key&id='+encodeURIComponent(text_value(item.id))+'">';
 		
-		html += '<i class="mdi mdi-key-variant">&nbsp;</i>' + title;
+		html += '<i class="mdi mdi-key-variant">&nbsp;</i>' + encode_text(title);
 		
 		if (link && key) html += '</a>';
 		html += '</div>';
@@ -157,9 +157,9 @@ Class.subclass( Page, "Page.Base", {
 		if (!username || (typeof(username) != 'string')) return 'n/a';
 		
 		var html = '<div class="ellip" style="max-width:'+width+'px;">';
-		if (link) html += '<a href="#Admin?sub=edit_user&username='+username+'">';
+		if (link) html += '<a href="#Admin?sub=edit_user&username='+encodeURIComponent(username)+'">';
 		
-		html += '<i class="fa-solid fa-user">&nbsp;&nbsp;</i>' + username;
+		html += '<i class="fa-solid fa-user">&nbsp;&nbsp;</i>' + encode_text(username);
 		
 		if (link) html += '</a>';
 		html += '</div>';

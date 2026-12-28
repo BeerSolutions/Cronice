@@ -56,7 +56,7 @@ Class.add( Page.Admin, {
 			return [
 				'<div class="td_big">' + self.getNiceUsername(user, true, col_width) + '</div>',
 				'<div class="ellip" style="max-width:'+col_width+'px;">' + encode_entities(user.full_name) + '</div>',
-				'<div class="ellip" style="max-width:'+col_width+'px;"><a href="mailto:'+user.email+'">'+encode_entities(user.email)+'</a></div>',
+				'<div class="ellip" style="max-width:'+col_width+'px;"><a href="mailto:'+encode_text(user.email)+'">'+encode_entities(user.email)+'</a></div>',
 				user.active ? '<span class="color_label green"><i class="fa-solid fa-check">&nbsp;</i>Active</span>' : '<span class="color_label red"><i class="fa-solid fa-triangle-exclamation">&nbsp;</i>Suspended</span>',
 				user.privileges.admin ? '<span class="color_label purple"><i class="fa-solid fa-lock">&nbsp;</i>Admin</span>' : '<span class="color_label gray">Standard</span>',
 				'<span title="'+get_nice_date_time(user.created, true)+'">'+get_nice_date(user.created, true)+'</span>',
@@ -270,7 +270,7 @@ Class.add( Page.Admin, {
 			]
 		);
 		
-		html += '<div style="padding:20px;"><div class="subtitle">Editing User &ldquo;' + (this.args.username) + '&rdquo;</div></div>';
+		html += '<div style="padding:20px;"><div class="subtitle">Editing User &ldquo;' + encode_text(this.args.username) + '&rdquo;</div></div>';
 		
 		html += '<div style="padding:0px 20px 50px 20px">';
 		html += '<center>';
@@ -348,10 +348,10 @@ Class.add( Page.Admin, {
 		// show dialog confirming account delete action
 		var self = this;
 		
-		var msg = "Are you sure you want to <b>permanently delete</b> the user account \""+this.user.username+"\"?  There is no way to undo this action, and no way to recover the data.";
+		var msg = "Are you sure you want to <b>permanently delete</b> the user account \""+encode_text(this.user.username)+"\"?  There is no way to undo this action, and no way to recover the data.";
 		
 		if (app.config.external_users) {
-			msg = "Are you sure you want to delete the user account \""+this.user.username+"\"?  Users are managed by an external system, so this will have little effect here.";
+			msg = "Are you sure you want to delete the user account \""+encode_text(this.user.username)+"\"?  Users are managed by an external system, so this will have little effect here.";
 			// return app.doError("Users are managed by an external system, so you cannot make changes here.");
 		}
 		
