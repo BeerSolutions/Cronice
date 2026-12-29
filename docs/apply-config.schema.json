@@ -99,6 +99,7 @@
 				"catch_up": { "$ref": "#/$defs/switch" },
 				"detached": { "$ref": "#/$defs/switch" },
 				"isolated": { "$ref": "#/$defs/switch", "description": "Run each job as a temporary user that exists only while it runs (see docs/Isolation.md)." },
+				"keep_state": { "$ref": "#/$defs/switch", "description": "Give the jobs of an isolated event a directory that survives runs (see docs/Isolation.md, Persistent Directory)." },
 				"queue": { "$ref": "#/$defs/switch" },
 				"queue_max": { "$ref": "#/$defs/count" },
 				"chain": { "type": "string", "pattern": "^[A-Za-z0-9_]*$", "description": "Event to run after a successful job." },
