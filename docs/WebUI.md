@@ -26,6 +26,7 @@
 				* [Run All Mode](#run-all-mode)
 				* [Detached Mode](#detached-mode)
 				* [Isolated Mode](#isolated-mode)
+				* [Persistent Directory](#persistent-directory)
 				* [Allow Queued Jobs](#allow-queued-jobs)
 				* [Chain Reaction](#chain-reaction)
 			- [Event Time Machine](#event-time-machine)
@@ -260,6 +261,10 @@ It is much better to design your jobs to be interrupted, if at all possible.  No
 ##### Isolated Mode
 
 When **Isolated (Temporary User)** is enabled on an event, each of its jobs runs as a temporary user that systemd creates when the job starts and removes when it ends, so no other job can read its workload identity token, log, working directory or release.  It needs Linux with systemd and Cronice running as root, and cannot be combined with Detached Mode.  On an event with a workload identity, only administrators can change it.  See [Job Isolation](Isolation.md).
+
+##### Persistent Directory
+
+When **Persistent Directory** is enabled on an isolated event, its jobs share a private directory that survives runs, for example for a cursor or a small state file.  They get its path in the `CRONICLE_STATE_DIR` environment variable.  It needs Isolated Mode and a concurrency of 1, each server has a directory of its own, and the files stay when you turn it off or delete the event.  See [Persistent Directory](Isolation.md#persistent-directory).
 
 ##### Allow Queued Jobs
 

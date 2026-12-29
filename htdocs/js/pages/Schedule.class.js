@@ -421,6 +421,10 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			msg += "  There is no way to undo this action.";
 		}
 		
+		if (event.keep_state) {
+			msg += "  Its persistent directory stays on the servers, and a new event with the same ID gets it.";
+		}
+		
 		// proceed with delete
 		app.confirm( '<span style="color:red">Delete Event</span>', msg, "Delete", function(result) {
 			if (result) {
@@ -994,6 +998,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 			
 			'<div style="margin-top:10px"><input type="checkbox" id="fe_ee_isolated" value="1" '+(event.isolated ? 'checked="checked"' : '')+(this.is_identity_locked() ? ' disabled="disabled"' : '')+' onChange="$P().update_identity_user_warning()"/><label for="fe_ee_isolated">Isolated (Temporary User)</label></div>' + 
 			'<div class="caption">Run each job as a temporary user that exists only while it runs, so no other job can read its token, log or working directory.</div>' + 
+			
+			'<div style="margin-top:10px"><input type="checkbox" id="fe_ee_keep_state" value="1" '+(event.keep_state ? 'checked="checked"' : '')+'/><label for="fe_ee_keep_state">Persistent Directory</label></div>' + 
+			'<div class="caption">Give the jobs of an isolated event a private directory on each server that survives runs (CRONICLE_STATE_DIR). Needs a concurrency of 1.</div>' + 
 			
 			'<div style="margin-top:10px"><input type="checkbox" id="fe_ee_queue" value="1" '+(event.queue ? 'checked="checked"' : '')+' onChange="$P().setGroupVisible(\'eq\',this.checked)"/><label for="fe_ee_queue">Allow Queued Jobs</label></div>' + 
 			'<div class="caption">Jobs that cannot run immediately will be queued.</div>'
@@ -2040,6 +2047,9 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		
 		// isolation (only administrators change it on an event with an identity)
 		if (!this.is_identity_locked()) event.isolated = $('#fe_ee_isolated').is(':checked') ? 1 : 0;
+		
+		// persistent directory of an isolated event
+		event.keep_state = $('#fe_ee_keep_state').is(':checked') ? 1 : 0;
 		
 		// event queue
 		event.queue = $('#fe_ee_queue').is(':checked') ? 1 : 0;
